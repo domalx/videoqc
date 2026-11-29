@@ -50,3 +50,25 @@ def test_corrupt_file_is_failed_not_unfinished(tmp_path):
     assert r.conclusion == "failed" and r.ok is False
     assert [i.kind for i in r.issues] == ["probe_failed"]
     assert r.issues[0].severity == "high"
+
+
+def test_fast_mode_decodes_audio_only(data_dir):
+    """快速档 = 封装 + 声音：拿到音量，但不产出画面样本（D10/D11 不跑）。"""
+    p = data_dir / "base.mp4"
+    if not p.exists():
+        pytest.skip("缺少夹具 tests/data/base.mp4")
+    r = analyze_file(p, Config(), "fast", 0, threading.Event())
+    assert (r.status, r.conclusion) == ("done", "passed")
+    assert r.stats["mean_volume"] is not None   # 音频链跑了
+    assert r.stats["sample_count"] == 0         # 视频链没跑
+
+
+def test_video_mode_skips_packet_checks(data_dir):
+    """只勾画面：不报截断/跳秒这类封装问题，但拿到画面样本。"""
+    p = data_dir / "base.mp4"
+    if not p.exists():
+        pytest.skip("缺少夹具 tests/data/base.mp4")
+    r = analyze_file(p, Config(), "video", 0, threading.Event())
+    assert r.status == "done"
+    assert r.stats["sample_count"] > 0
+    assert not [i for i in r.issues if i.kind in ("truncated", "pts_gap")]

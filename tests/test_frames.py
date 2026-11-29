@@ -165,7 +165,7 @@ def test_sampling_grid_not_shrunk_by_keyframe_interval(data_dir):
 
     base.mp4 的 GOP≈8.33s。用 -skip_frame nokey 时，fps 会把关键帧贴到名义时间上，
     丢掉中间网格点且画面错位。去掉 skip_frame 后 20s 素材按 1s 网格应采到 20 帧
-    （见 OPTIMIZATION #1、CHANGELOG v0.3.6）。
+    （见 CHANGELOG）。
     """
     from videoqc.media.runners import run_decode_pass
 
@@ -213,7 +213,7 @@ def test_nonzero_start_time_stays_stream_relative(tmp_path, data_dir):
 
 @pytest.mark.usefixtures("require_binaries")
 def test_whole_clip_cast_is_high_not_medium(data_dir):
-    """全片偏色覆盖率应为 1.0 并判 high；丢采样点会把它错降成 medium（见 OPTIMIZATION #1）。"""
+    """全片偏色覆盖率应为 1.0 并判 high；丢采样点会把它错降成 medium。"""
     p = data_dir / "cast.mp4"
     if not p.exists():
         pytest.skip("缺少夹具 tests/data/cast.mp4")
@@ -246,12 +246,52 @@ def test_d11_splits_disjoint_runs():
 
 
 def test_solid_screen_owns_pure_color():
-    green = [Sample(t=i * 5.0, r=0, g=255, b=0, y=149.7, sat=1.0, cast=149.7) for i in range(3)]
-    issues = check_d11(_ctx(green))
+    def green(n):
+        return [Sample(t=i * 5.0, r=0, g=255, b=0, y=149.7, sat=1.0, cast=149.7) for i in range(n)]
+
+    long_green = green(8)  # 35s
+    issues = check_d11(_ctx(long_green))
     solid = [i for i in issues if i.kind == "solid_screen"]
     assert solid and solid[0].severity == "high"
     assert not [i for i in issues if i.kind == "underexposed"]
-    assert check_d10(_ctx(green)) == []  # 已由纯色屏报告，不重复报偏色
+    assert check_d10(_ctx(long_green)) == []  # 已由纯色屏报告，不重复报偏色
 
-    one = check_d11(_ctx(green[:1]))
-    assert [i.severity for i in one if i.kind == "solid_screen"] == ["medium"]
+    assert [i.severity for i in check_d11(_ctx(green(3))) if i.kind == "solid_screen"] == ["medium"]
+    # 1s 的纯色是转场/闪白，不该报（真实素材里这类点每几分钟一个）
+    assert not [i for i in check_d11(_ctx(green(1))) if i.kind == "solid_screen"]
+
+
+def _cast_samples(times, cast):
+    return [
+        Sample(t=t, r=200, g=60, b=60, y=101.8, sat=0.7, cast=cast)  # 暖偏色，方向判为「偏红」
+        for t in times
+    ]
+
+
+def test_d10_whole_clip_tint_reports_once():
+    """整片偏色不能刷成几十条：交替命中会切出很多段，但结论只该有一条。"""
+    times = [float(t) for t in range(0, 41)]
+    samples = [s for i, t in enumerate(times) for s in _cast_samples([t], 38 if i % 2 else 32)]
+    issues = check_d10(_ctx(samples, dur=45.0))  # 覆盖 100% → high
+    assert [i.kind for i in issues] == ["color_cast"]
+    assert issues[0].severity == "high" and "覆盖" in issues[0].title
+
+
+def test_d10_segment_must_beat_file_baseline():
+    """片内常态就带点偏色时，只报明显更强的段；否则整片都会变噪声。"""
+    calm = _cast_samples([float(t) for t in range(0, 100)], 24.0)  # 基线：不算偏色
+    calm += _cast_samples([float(t) for t in range(120, 140)], 24.0)  # 隔开两个段，别让它们连成一片
+    calm += _cast_samples([float(t) for t in range(160, 200)], 24.0)
+    weak = _cast_samples([float(t) for t in range(100, 120)], 30.0)  # 只比基线高 6
+    strong = _cast_samples([float(t) for t in range(140, 160)], 45.0)  # 比基线高 21
+    issues = check_d10(_ctx(sorted(calm + weak + strong, key=lambda s: s.t), dur=200.0))
+    assert [round(i.start or 0) for i in issues] == [140.0]
+
+
+def test_d11_saturated_scene_is_not_a_solid_screen():
+    """海面/霓虹这类高饱和但亮度在变的画面，不能当纯色屏。"""
+    scene = [
+        Sample(t=t, r=0, g=200, b=180, y=y, sat=1.0, cast=137.9)
+        for t, y in ((0.0, 100.0), (1.0, 150.0), (2.0, 190.0), (3.0, 120.0))
+    ]
+    assert not [i for i in check_d11(_ctx(scene)) if i.kind == "solid_screen"]

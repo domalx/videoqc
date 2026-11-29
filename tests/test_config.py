@@ -38,3 +38,12 @@ def test_hash_is_stable_and_sensitive():
     a, b = Config(), Config()
     assert config_hash(a) == config_hash(b)
     assert config_hash(a) != config_hash(Config(jobs=3))
+
+
+def test_shipped_config_parses_without_warnings():
+    """仓库里那份 config.json 必须能被完整解析：缺键/拼错键都会在这里炸。"""
+    from videoqc.media.paths import ROOT
+
+    cfg, warns = load_config(ROOT / "config.json")
+    assert warns == []
+    assert cfg.scan_fast is True and cfg.scan_video is True

@@ -41,7 +41,7 @@ class IssuePanel(QWidget):
         self._result: FileResult | None = None
         self._issues: list[Issue] = []
 
-        self.header = QLabel("未分析 · 点「深度扫描」或双击行", self)
+        self.header = QLabel("未分析 · 点「开始检测」或双击行", self)
         self.header.setStyleSheet("font-weight:600; padding:4px 2px;")
 
         self.table = QTableWidget(0, len(COLS), self)
@@ -73,7 +73,7 @@ class IssuePanel(QWidget):
         self._result = r
         self._issues = list(r.issues) if r else []
         if r is None and stage is None:
-            self.header.setText("未分析 · 点「深度扫描」或双击行")
+            self.header.setText("未分析 · 点「开始检测」或双击行")
             self.table.setRowCount(0)
             return
         if r is None:
@@ -137,7 +137,7 @@ class IssuePanel(QWidget):
 
 def _header_text(r: FileResult) -> str:
     if r.status == "pending" or r.mode == "none":
-        return "未分析 · 点「深度扫描」或双击行"
+        return "未分析 · 点「开始检测」或双击行"
     if r.status == "cancelled":
         return f"{_name(r)} · 已取消 · 保留已完成的问题"
     if not r.issues:

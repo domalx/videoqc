@@ -9,9 +9,12 @@ from pathlib import Path
 
 from videoqc.app.config import Config, config_hash
 from videoqc.app.logging_setup import get_logger
+from videoqc.core.constants import TIER_ALWAYS
 from videoqc.core.detectors import CHECKS
 from videoqc.core.kinds import KIND_LABELS
 from videoqc.core.model import SEV_ORDER, FileResult, Issue, StreamInfo, fmt_tc
+from videoqc.core.scan_mode import groups
+from videoqc.core.scan_mode import label as mode_label_of
 from videoqc.media.probe import parse_rate
 
 SCHEMA_VERSION = 2
@@ -52,10 +55,8 @@ def report_paths(root_dir: str | Path, when: datetime) -> tuple[Path, Path]:
 
 def mode_label(results: list[FileResult]) -> str:
     modes = {r.mode for r in results if r.mode != "none"}
-    if modes == {"full"}:
-        return "全量"
-    if modes == {"fast"}:
-        return "快检"
+    if len(modes) == 1:
+        return mode_label_of(modes.pop())
     return "混合" if modes else "—"
 
 
@@ -183,7 +184,7 @@ def render_markdown(
     ]
     ordered = _sorted(results)
     for n, r in enumerate(ordered, 1):
-        rng = {"fast": "快检", "full": "全量", "none": "—"}[r.mode]
+        rng = mode_label_of(r.mode)
         lines.append(
             f"| {n} | {Path(r.path).name} | {_short_tc(r.stats.get('duration'))} | {rng} | "
             f"{CONCLUSION_ICON[r.conclusion]} | {_summary_text(r)} |"
@@ -206,13 +207,19 @@ def render_markdown(
         "",
         "### 检测项",
         "",
-        "| ID | 检测项 | 本次是否执行 |",
-        "|----|--------|--------------|",
+        "| ID | 检测项 | 档位 | 本次是否执行 |",
+        "|----|--------|------|--------------|",
     ]
     used = {r.mode for r in results}
-    for cid, name, _fn, full_only in CHECKS:
-        ran = "—" if (full_only and "full" not in used) else "✔"
-        lines.append(f"| {cid} | {name} | {ran} |")
+    ran_tiers = set().union(*(groups(m) for m in used)) if used else set()
+    for cid, name, _fn, tier in CHECKS:
+        ran = "✔" if tier == TIER_ALWAYS or tier in ran_tiers else "—"
+        shown = "始终" if tier == TIER_ALWAYS else mode_label_of(tier)
+        lines.append(f"| {cid} | {name} | {shown} | {ran} |")
+    skipped = [g for g in ("fast", "video") if g not in ran_tiers]
+    if skipped:  # 写在表格之后：插在表头与数据行之间会把表格截断
+        names = {"fast": "快速档（封装 + 声音）", "video": "画面档（逐帧解码）"}
+        lines += ["", f"本次未执行：{'、'.join(names[g] for g in skipped)}——对应结论未经验证。"]
     lines += [""]  # v1 不列阈值表与 ffmpeg 路径：报告只用于扫结论，复现靠头部 config_hash
     return "\n".join(lines)
 

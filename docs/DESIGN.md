@@ -107,7 +107,7 @@
 | R9 | **零环境依赖** | 目标机不装 Python、不装 ffmpeg、不装 VC 运行库，解压即可运行 |
 | R10 | **GUI 三分区** | 左：目录与文件列表；右上：播放框；右下：该文件的异常信息文本 |
 | R11 | **内嵌播放** | 选中文件即可播放，支持拖动、倍速、逐帧；点异常条目跳到对应时间 |
-| R12 | **一键全扫** | 「快速扫描」（包头级，秒级出全局结论）与「深度扫描」（全量解码）两个按钮，带进度与取消 |
+| R12 | **一键全扫** | 左下「检测项」面板选档位（快速/画面，可多选）→「开始检测」，带进度、ETA 与取消；同为已实现并替换了早期的「快速扫描/深度扫描」两按钮 |
 | R13 | 结构清晰 | 解压后 exe、`config.json`、`bin/`、`reports/`、`licenses/` 一目了然 |
 
 ### 1.3 不做的事（划界，避免范围膨胀）
@@ -218,7 +218,7 @@ videoqc-0.3-win64.zip
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────────┐
-│ [选择目录…]  D:/videos/2024-11-20    [快速扫描] [深度扫描] [停止]   [导出报告]  │
+│ [选择目录…]  D:/videos/2024-11-20                                          [导出报告]  │
 │ 共 12 个文件 · 通过 7 · 警告 3 · 失败 2                        ⏳ 深度 3/12     │
 ├─────────────────────────────────────────────────────────────────────────────────┤
 │ 文件                          │  ┌────────────────────────────────────────┐     │
@@ -242,7 +242,7 @@ videoqc-0.3-win64.zip
 - 左栏（约 320–420px，可拖拽分隔）：文件表 + 该目录操作按钮。
 - 右上：播放框 + 控制条（播放/暂停、进度条、时间显示、倍速 0.5/1/2/4、逐帧、音量、无音轨时音量置灰）。
 - 右下：异常面板（标题行给结论汇总，下面是问题表）。
-- 顶栏：选目录、快速扫描、深度扫描、停止、导出报告；完成计数常驻。
+- 顶栏：选目录、导出报告；完成计数常驻。扫描入口在左下「检测项」面板（档位多选 + ETA + 开始/停止，见 SPEC §7.7）——早期设计的「快速扫描/深度扫描」两个工具栏按钮已废止。
 - 底部状态栏：ffmpeg 版本、当前阈值档、最近一次操作结果。
 
 ### 3.2 交互流程
@@ -589,7 +589,7 @@ ffmpeg -nostdin -v info -i FILE -an \
   -vf "fps=1/5,showinfo,scale=32:18:flags=area" -pix_fmt rgb24 -f rawvideo pipe:1
 ```
 
-- **不加 `-skip_frame nokey`**：只解关键帧时 `fps` 会把稀疏关键帧（0/8.33/16.66s）贴成名义时间（0/5/10s），造成时间戳错位、尾部采样点丢失、偏色覆盖率失真（见 OPTIMIZATION #1）。`fps` 需完整帧流才能取每个网格点最近的真实帧；准确性优先于那点解码加速。每帧 32×18×3 = 1728 B，Python 直接算均值，无 numpy。
+- **不加 `-skip_frame nokey`**：只解关键帧时 `fps` 会把稀疏关键帧（0/8.33/16.66s）贴成名义时间（0/5/10s），造成时间戳错位、尾部采样点丢失、偏色覆盖率失真。`fps` 需完整帧流才能取每个网格点最近的真实帧；准确性优先于那点解码加速。每帧 32×18×3 = 1728 B，Python 直接算均值，无 numpy。
 - `showinfo` 每输出一帧在 stderr 打一行 `n:12 pts:610000 pts_time:6.1`，与 stdout 的帧**按顺序配对**得到真实时间（C2）；配对不上就丢该样本。
 - `fps` 滤镜会丢时间，不能靠「序号 × 5s」推算（GOP 不齐/跳帧时会漂）；`showinfo` 的 pts_time 已被 ffmpeg 归一化到流起点，不再减 start_time（C1）。
 - 每样本：`mean_r/g/b`、`Y=.299r+.587g+.114b`、`sat=(max−min)/max`。
@@ -745,7 +745,7 @@ videoqc.exe --headless <目录或文件...> \
 | 探测 | < 0.2s | 一次 ffprobe 取 format+streams |
 | 包级 | 3–10s | 只取 3 个字段，不 `-show_frames` |
 | 解码级 | 8–25 min | 一次解码跑全部滤镜 |
-| 色彩采样 | 10–30s | 完整帧流 + `fps=1/5` 取最近帧 + 32×18 缩略（不再 `-skip_frame nokey`，见 OPTIMIZATION #1） |
+| 色彩采样 | 10–30s | 完整帧流 + `fps=1/5` 取最近帧 + 32×18 缩略（不再 `-skip_frame nokey`） |
 
 - 并发按文件（子进程 CPU 密集，GIL 无影响）：默认 2，机械盘 1，SSD 可 4；播放时降到 1（§3.4）。
 - 内存常量级：stderr 逐行消费；采样只累加统计量，不存帧。
@@ -929,7 +929,7 @@ ffprobe -v error -select_streams v:0 -show_entries packet=pts_time,duration_time
 ffmpeg -nostdin -v info -i F -map 0:v:0 -map 0:a:0? \
   -vf "freezedetect=n=0.003:d=2,blackdetect=d=0.5:pic_th=0.98:pix_th=0.10" \
   -af "silencedetect=n=-50dB:d=3,volumedetect" -f null -
-# 4 等间隔色彩采样（32×18 RGB24 原始帧；不用 -skip_frame nokey，见 OPTIMIZATION #1）
+# 4 等间隔色彩采样（32×18 RGB24 原始帧；不用 -skip_frame nokey）
 ffmpeg -nostdin -hide_banner -nostats -v info -i F -an -vf "fps=1/5,showinfo,scale=32:18:flags=area" -pix_fmt rgb24 -f rawvideo pipe:1
 # 5 问题点抽帧（备用：当前需求不做截图，保留命令供人工复查）
 ffmpeg -nostdin -v error -ss 431.4 -i F -frames:v 1 -q:v 3 shot.jpg
@@ -947,7 +947,7 @@ ffmpeg -nostdin -v error -ss 431.4 -i F -frames:v 1 -q:v 3 shot.jpg
 | D4 | `bin/ffmpeg.exe` 与 Qt 自带 `av*.dll` 并存 | 分析走 CLI 子进程（可复现、不依赖 Qt）；播放走 Qt 后端（不依赖系统 codec）。多花 30–60MB 换解耦，v1 不优化 |
 | D5 | 一次解码原则：`freezedetect+blackdetect` / `silencedetect+volumedetect` 同进程 | 解码是最贵环节，四个检测项共用一次像素扫描 |
 | D6 | 跳秒用 ffprobe 包级 PTS，不用 `-show_frames` | 帧级要解全片像素，慢一个数量级；包 PTS 已能定位时间轴不连续 |
-| D7 | 偏色用完整帧流 `fps` 采样 + 32×18 RGB 均值 + 灰世界 | 早期用 `-skip_frame nokey` 求快，但实测时间戳错位/丢采样点会把全片偏色从 high 压成 medium；准确性优先（见 OPTIMIZATION #1）。纯标准库算均值；误报靠「时间窗 + 点击回放确认」控制 |
+| D7 | 偏色用完整帧流 `fps` 采样 + 32×18 RGB 均值 + 灰世界 | 早期用 `-skip_frame nokey` 求快，但实测时间戳错位/丢采样点会把全片偏色从 high 压成 medium；准确性优先。纯标准库算均值；误报靠「时间窗 + 点击回放确认」控制 |
 | D8 | 扫描拆「快速/深度」两模式 | 20 个 1h 录像全量 = 3–8h；必须先几十秒得出全局结论 |
 | D9 | 不做跨会话缓存，结果只在内存 | 用户确认每次重扫；省掉一个文件格式与一类过期 bug |
 | D10 | 阈值只在 `config.json`，界面只展示快照 | 用户确认手改即可；不做设置对话框与预设档位 |
@@ -957,7 +957,7 @@ ffmpeg -nostdin -v error -ss 431.4 -i F -frames:v 1 -q:v 3 shot.jpg
 | D14 | 采样阶段加 `showinfo` 并用双通道配对时间 | 否则偏色时间靠序号×5s 推算，会漂（C2） |
 | D15 | 时间基准统一到视频流内秒，seek 时再加回 `start_time` | MP4 edit list / TS 基准会让报告与播放器差 1.4s（C1） |
 | D16 | 中断/取消的「空结果」不算通过 | 否则未分析的文件在报告里显示为「没有问题」（C5） |
-| D17 | 包级时间减 `video.start_time`；ffmpeg 滤镜输出不再减 | 早期认为滤镜输出是绝对 PTS，实测 ffmpeg 未加 `-copyts` 已归一化到流起点；重复相减会让 TS/监控录像（start_time≠0）出现负时间与时间轴错位（C1，见 OPTIMIZATION 专家复核） |
+| D17 | 包级时间减 `video.start_time`；ffmpeg 滤镜输出不再减 | 早期认为滤镜输出是绝对 PTS，实测 ffmpeg 未加 `-copyts` 已归一化到流起点；重复相减会让 TS/监控录像（start_time≠0）出现负时间与时间轴错位（C1） |
 | D18 | `conclusion` 在 model 里算一次，UI/报告/CLI 都读它 | 「low 也算不通过」这条规则原来在 3 处复述，且 DESIGN 写成「无 high/medium」，改一处必漏两处（C8） |
 | D19 | Session 接受规则「mode 等级优先，其次代次」 | 纯比代次时，先提交后完成的 full 结果会被后提交的 fast 挡住，深度扫描白跑 |
 | D20 | 无音轨时不加 `-af` / `-map 0:a:0?` | 「ffmpeg 对无音频流会忽略 -af」未写进文档且跨版本不可赌；probe 已知 has_audio，直接分支最简单 |

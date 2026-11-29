@@ -55,26 +55,33 @@ def _filter_chain(cfg: Config, hdr: bool) -> str:
     return ",".join(chain)
 
 
-def _build_cmd(path: str, cfg: Config, *, has_audio: bool, hdr: bool) -> list[str]:
+def _build_cmd(
+    path: str, cfg: Config, *, has_audio: bool, hdr: bool, video_chain: bool
+) -> list[str]:
     cmd = [
         str(ffmpeg_path()),
         "-nostdin",
         "-hide_banner",
         "-nostats",
+        "-skip_loop_filter",
+        "all",  # 跳过环路滤波：实测解码快 10%，只影响像素细节（探测只看统计量）
         "-v",
         "info",
         "-i",
         long_path(path),
-        "-map",
-        "0:v:0",
-        "-vf",
-        _filter_chain(cfg, hdr),
-        "-pix_fmt",
-        "rgb24",
-        "-f",
-        "rawvideo",
-        "pipe:1",
     ]
+    if video_chain:
+        cmd += [
+            "-map",
+            "0:v:0",
+            "-vf",
+            _filter_chain(cfg, hdr),
+            "-pix_fmt",
+            "rgb24",
+            "-f",
+            "rawvideo",
+            "pipe:1",
+        ]
     if has_audio:
         # 第二路输出必须导向 null 文件：两路都写 stdout 会互相踩
         cmd += [
@@ -134,12 +141,13 @@ def _start(
     *,
     has_audio: bool,
     hdr: bool,
+    video_chain: bool,
     ev: DecodeEvents,
     video_index: int | None,
     audio_index: int | None,
 ) -> _Run:
     proc = subprocess.Popen(
-        _build_cmd(path, cfg, has_audio=has_audio, hdr=hdr),
+        _build_cmd(path, cfg, has_audio=has_audio, hdr=hdr, video_chain=video_chain),
         stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
@@ -228,11 +236,14 @@ def run_decode_pass(
     video_index: int | None = None,
     audio_index: int | None = None,
     cancel_event: threading.Event | None = None,
+    video_chain: bool = True,
 ) -> DecodeEvents:
     """一趟解码同时产出两类结果（全量模式不再为抽帧单独解码一遍）：
 
     1. freezedetect / blackdetect / silencedetect / volumedetect 的事件与音量；
     2. `fps` 网格上真实帧的 32×18 缩略样本（D10/D11），经 showinfo 的 pts 配对。
+
+    video_chain=False 只跑音频链（快速档只要 D06/D07/D16）：没有视频输出，样本为空。
 
     出口时间即流内秒（C1）：ffmpeg 未加 -copyts，滤镜 PTS 已归一化到流起点，不再减 origin_sec。
     不抛异常（FileNotFoundError 除外）。超时/取消则 kill，completed=False，已得结果保留。
@@ -245,6 +256,7 @@ def run_decode_pass(
         cfg,
         has_audio=has_audio,
         hdr=hdr,
+        video_chain=video_chain,
         ev=ev,
         video_index=video_index,
         audio_index=audio_index,

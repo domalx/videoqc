@@ -115,6 +115,7 @@ class FileResult:
     issues: list[Issue] = field(default_factory=list)
     error: str | None = None
     elapsed_sec: float = 0.0
+    mtime: float = 0.0  # 源文件修改时间：增量重扫时判断素材是否被换过（0 = 未知）
 
     @property
     def ok(self) -> bool:

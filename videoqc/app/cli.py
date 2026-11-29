@@ -15,6 +15,7 @@ from videoqc.app.config import load_config
 from videoqc.app.logging_setup import configure, install_excepthook
 from videoqc.core.model import FileResult
 from videoqc.core.pipeline import analyze_file
+from videoqc.core.scan_mode import mode_of
 from videoqc.media.paths import ROOT, ffmpeg_path, ffprobe_path, iter_videos
 from videoqc.media.probe import ffmpeg_version, short_version
 from videoqc.media.report import dump_json, render_markdown, report_paths
@@ -33,11 +34,14 @@ def _build_parser() -> _Parser:
     p.add_argument("-o", "--out", help="Markdown 报告路径")
     p.add_argument("--json", help="JSON 报告路径")
     p.add_argument("--jobs", type=int, help="并发数（仅本次）")
-    p.add_argument("--fast", action="store_true", help="只做快检")
+    p.add_argument("--fast", action="store_true", help="只做快速档（封装 + 声音）")
+    p.add_argument(
+        "--video", action="store_true", help="只做画面档（逐帧解码：冻结/黑场/偏色/曝光）"
+    )
     p.add_argument(
         "--min-severity",
         choices=["low", "medium", "high"],
-        help="Markdown 报告只列出不低于该级别的 Issue（不改结论/退出码/JSON）"
+        help="Markdown 报告只列出不低于该级别的 Issue（不改结论/退出码/JSON）",
     )
     p.add_argument("--timeout", type=int, help="单文件超时秒数（仅本次）")
     p.add_argument("--config", help="配置文件路径")
@@ -112,7 +116,14 @@ def main(argv: list[str] | None = None) -> int:
         print("未找到可分析的文件（检查路径与 config.json 的 extensions）", file=sys.stderr)
         return 2  # 空扫描不能返回 0：CI 会把写错的路径当成“全部通过”
 
-    mode = "fast" if opts.fast else "full"
+    if opts.fast:
+        cfg = replace(cfg, scan_video=False)
+    if opts.video:
+        cfg = replace(cfg, scan_fast=False)
+    mode = mode_of(cfg.scan_fast, cfg.scan_video)
+    if mode is None:  # 两个档位都关了：没有可做的事，别静默出一份“全部通过”
+        print("配置里 scan_fast 与 scan_video 都为 false，没有可执行的检测项", file=sys.stderr)
+        return 2
     cancel = threading.Event()
     results: list[FileResult] = []
     done = 0

@@ -9,9 +9,10 @@ from concurrent.futures import ThreadPoolExecutor
 from PySide6.QtCore import QObject, Signal
 
 from videoqc.app.config import Config
-from videoqc.app.session import MODE_RANK, Session
+from videoqc.app.session import Session
 from videoqc.core.model import FileResult
 from videoqc.core.pipeline import analyze_file
+from videoqc.core.scan_mode import covers
 
 
 class ScanController(QObject):
@@ -41,8 +42,8 @@ class ScanController(QObject):
         targets = []
         for p in paths:
             cur = self._running.get(p)
-            if cur is not None and MODE_RANK.get(cur, 0) >= MODE_RANK.get(mode, 0):
-                self.file_stage.emit(p, "skipped")  # 复用已有结果，不重扫
+            if cur is not None and covers(cur, mode):
+                self.file_stage.emit(p, "skipped")  # 已有结果覆盖所需档位，不重扫
                 continue
             targets.append(p)
         if not targets:

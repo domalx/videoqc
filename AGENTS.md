@@ -8,7 +8,7 @@
 ```bash
 .venv/Scripts/python -m ruff check .
 .venv/Scripts/python -m mypy videoqc          # 只查包，不含 tests
-.venv/Scripts/python -m pytest -q             # 130 passed / ~12s
+.venv/Scripts/python -m pytest -q             # 149 passed / ~17s
 ```
 
 pytest 需要 `bin/ffmpeg.exe`、`bin/ffprobe.exe` 和 `tests/data/*.mp4`，**这两样都不入库**

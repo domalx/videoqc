@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 import time
@@ -16,6 +17,7 @@ import pytest
 from PySide6.QtWidgets import QApplication
 
 from videoqc.app.config import load_config
+from videoqc.core.model import FileResult
 from videoqc.media.paths import ROOT, ffmpeg_path
 from videoqc.ui.main_window import MainWindow
 
@@ -149,10 +151,10 @@ def test_export_writes_markdown_and_json(win, tmp_path):
 
 
 def test_deep_scan_clears_colors_then_paints(app, win):
-    _scan_and_wait(app, win, "full")
+    # 先前只跑过快检：升级到全量时要重扫（快检不覆盖全量）
+    _scan_and_wait(app, win, "fast")
     assert all(win.model.result_at(r) is not None for r in range(2))
 
-    # 再点一次「深度扫描」：开工先把上一轮的结论清空，扫完一个填一个
     done: list[int] = []
     win.controller.scan_finished.connect(lambda *_: done.append(1))
     win.scan("full")
@@ -160,6 +162,23 @@ def test_deep_scan_clears_colors_then_paints(app, win):
     assert _pump(app, lambda: bool(done), timeout=180)
     win.controller.scan_finished.disconnect()
     assert all(win.model.result_at(r) is not None for r in range(2)), "扫完应各自上色"
+
+
+def test_rescan_skips_files_already_covered(win):
+    """同档位再点一次不该重扫（停止后重扫也不重复已完成的部分）。"""
+    _scan_and_wait(QApplication.instance(), win, "fast")
+    win.scan("fast")
+    assert "没有需要扫描的文件" in win.status_left.text()
+    win.scan("full")  # 全量更宽：仍要跑
+    assert "开始检测（全量）" in win.status_left.text()
+
+
+def test_cancelled_file_is_scanned_again(win):
+    """被「停止」打断留下的 cancelled 结果不算完成，重扫时必须再跑。"""
+    path = win.model.path_at(0)
+    win.session.put(FileResult(path=path, mode="fast", status="cancelled", generation=0))
+    win.scan("fast")
+    assert "开始检测（快检）" in win.status_left.text()
 
 
 @pytest.fixture
@@ -306,3 +325,87 @@ def test_late_result_after_stop_is_ignored(app):
     late = FileResult(path="a.mp4", mode="fast", status="cancelled", generation=0)
     c._finish(late, "fast", epoch)
     assert emitted == []
+
+
+@pytest.mark.usefixtures("app")
+def test_scan_options_panel_selection_and_eta():
+    """左下角检测项面板：两组独立多选、ETA 相加、都不勾则禁止开始（SPEC §7.7）。"""
+    from videoqc.ui.scan_panel import ScanOptionsPanel
+
+    p = ScanOptionsPanel()
+    assert p.mode() == "full" and p.btn_start.isEnabled()  # 默认两组都勾
+    p.fast_card.box.setChecked(False)
+    assert p.mode() == "video" and "快速" in p.lbl_miss.text()
+    p.video_card.box.setChecked(False)
+    assert p.mode() is None and not p.btn_start.isEnabled()
+    assert p.lbl_eta.text() == ""  # 没选档位时不显示预计耗时
+
+    got: list[str] = []
+    p.scan_requested.connect(got.append)
+    p.video_card.box.setChecked(True)
+    p.btn_start.click()
+    assert got == ["video"]
+
+    # 「停止」常驻在「开始检测」旁边，只在扫描中可点（工具栏已无停止按钮，SPEC §7.7）
+    assert p.btn_stop.isEnabled() is False
+    stopped: list[int] = []
+    p.stop_requested.connect(lambda: stopped.append(1))
+    p.set_busy(True)
+    assert p.btn_stop.isEnabled() and not p.btn_start.isEnabled()
+    p.btn_stop.click()
+    assert stopped == [1]
+    p.set_busy(False)
+    assert not p.btn_stop.isEnabled() and p.btn_start.isEnabled()
+
+    # 4 小时素材：快速档几十秒、画面档几十分钟，两者相加
+    p.set_targets([(5.5e9, 8525.0)])
+    p.fast_card.box.setChecked(True)
+    eta_full = p.lbl_eta.text()
+    p.fast_card.box.setChecked(False)
+    assert p.lbl_eta.text() != eta_full and "分" in p.lbl_eta.text()
+
+    assert p.lbl_eta.text().startswith("预计 ")  # 带「预计」前缀，别让人以为是已用时间
+    p.set_targets([(1e9, None)])  # 时长未知 → 不给数
+    assert p.lbl_eta.text() == ""
+
+
+def test_modified_file_is_scanned_again(app, win):
+    """素材被重写过（mtime 变了）就不该跳过，否则拿的是旧结论。"""
+    _scan_and_wait(app, win, "fast")
+    p = Path(win.model.path_at(0))
+    stamp = p.stat().st_mtime + 120
+    os.utime(p, (stamp, stamp))
+    win.scan("fast")
+    assert "开始检测（快检）" in win.status_left.text()
+
+
+def test_start_button_click_starts_one_scan(app, clips):
+    """点「开始检测」必须真的开工：曾因 scan_requested 重复连接，第二次 scan() 把同一批
+    文件全判成「正在跑」，立刻发出 scan_finished(0/0)，界面看起来没反应。"""
+    win = MainWindow(replace(load_config(ROOT / "config.json")[0], jobs=1, scan_video=False))
+    win._load_dir(str(clips))
+    _pump(app, lambda: len(win._paths) == 2)
+    assert win.scan_panel.btn_start.isEnabled()
+
+    win.scan_panel.btn_start.click()
+    assert "开始检测" in win.status_left.text(), win.status_left.text()
+
+    done: list[str] = []
+    win.controller.scan_finished.connect(lambda mode, _info: done.append(mode))
+    ok = _pump(app, lambda: bool(done), timeout=180)
+    assert ok and done[0] == "fast"
+    assert "扫描完成" in win.status_left.text()
+    win.close()
+
+
+def test_scan_button_is_ignored_while_same_mode_runs(app, clips):
+    """扫描中再点一次不能把在飞的一轮清掉（session.drop/model.reset 都在 scan() 开头）。"""
+    win = MainWindow(replace(load_config(ROOT / "config.json")[0], jobs=1, scan_video=False))
+    win._load_dir(str(clips))
+    _pump(app, lambda: len(win._paths) == 2)
+    win.scan_panel.btn_start.click()
+    assert win.controller.is_running()
+    win.scan_panel.btn_start.click()  # 第二次点击应当被忽略
+    assert "开始检测" in win.status_left.text()  # 没被 0/0 的「扫描完成」覆盖
+    _pump(app, lambda: not win.controller.is_running(), timeout=180)
+    win.close()

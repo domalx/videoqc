@@ -7,7 +7,7 @@ import pytest
 
 from videoqc.app.config import Config
 from videoqc.core.detectors.audio import check_d06, check_d07, check_d08
-from videoqc.core.detectors.corruption import check_d12
+from videoqc.core.detectors.corruption import check_d12, check_d15, check_d16
 from videoqc.core.detectors.freeze import check_d05, check_d09
 from videoqc.core.model import DecodeEvents
 from videoqc.core.pipeline import analyze_file
@@ -42,6 +42,14 @@ def test_parse_silence_and_volume(data_dir):
 
     ev = _parse("volume.log", data_dir)
     assert ev.mean_volume == pytest.approx(-21.1) and ev.max_volume == pytest.approx(-17.8)
+
+
+def test_parse_audio_only_chain(data_dir):
+    """快速档只跑音频链（无 showinfo 行）：音量/静音仍要能配对，样本必须为空。"""
+    ev = _parse("audio_only.log", data_dir)
+    assert ev.silences == []
+    assert ev.mean_volume == pytest.approx(-21.1) and ev.max_volume == pytest.approx(-17.8)
+    assert ev.samples is None and ev.error_count == 0
 
 
 def test_parse_errors_splits_streams():
@@ -175,12 +183,13 @@ def test_d08_no_audio():
     assert check_d08(_ctx(None)) == []
 
 
-def test_d12_needs_decode_and_scales():
-    assert check_d12(_ctx(None)) == []
+def test_d15_needs_decode_and_scales():
+    """D15 画面解码异常：没有解码结果就不报，错误数越多级别越高。"""
+    assert check_d15(_ctx(None)) == []
     ev = DecodeEvents(error_count=3, video_errors=3, errors=["Invalid NAL unit size"])
-    assert [i.severity for i in check_d12(_ctx(ev))] == ["medium"]
+    assert [i.severity for i in check_d15(_ctx(ev))] == ["medium"]
     ev = DecodeEvents(error_count=60, video_errors=60)
-    assert [i.severity for i in check_d12(_ctx(ev))] == ["high"]
+    assert [i.severity for i in check_d15(_ctx(ev))] == ["high"]
 
 
 def test_d12_bad_packets_are_localized_in_time():
@@ -217,14 +226,14 @@ def test_d12_decode_error_lines_carry_estimated_time():
     assert ev.video_errors == 1 and ev.audio_errors == 1
     assert ev.video_error_times == [pytest.approx(12.0)]
     assert ev.audio_error_times == [pytest.approx(12.0)]
-    (issue,) = [i for i in check_d12(_ctx(ev)) if i.kind == "decode_errors"]
+    (issue,) = check_d15(_ctx(ev))
     assert issue.start == pytest.approx(12.0)
 
 
 def test_d12_audio_errors_are_not_reported_as_corruption():
     """音频解码报错不能冒充“花屏/码流损坏”，也不能因为单个坏包把整片判 failed。"""
     ev = DecodeEvents(error_count=5, audio_errors=5)
-    got = {i.kind: i.severity for i in check_d12(_ctx(ev))}
+    got = {i.kind: i.severity for i in check_d15(_ctx(ev)) + check_d16(_ctx(ev))}
     assert got == {"audio_decode_errors": "medium"}
 
     from videoqc.core.model import PacketStats

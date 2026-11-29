@@ -56,3 +56,16 @@ def test_all_is_path_sorted_and_clear():
     assert [r.path for r in s.all()] == ["a.mp4", "b.mp4"]
     s.clear()
     assert s.all() == [] and s.summary()["total"] == 0
+
+
+def test_narrow_modes_replace_each_other_but_never_a_full_result():
+    """画面档不含封装检查，与快速档互不覆盖：换档重扫直接替换；但全量结果不许被抹掉。"""
+    s = Session()
+    s.put(_r(mode="video", gen=1))
+    assert s.put(_r(mode="fast", gen=9)) is True       # 两个窄档是不同信息集，新结果生效
+    assert s.put(_r(mode="video", gen=10)) is True
+    s.put(_r(mode="full", gen=1))
+    assert s.put(_r(mode="video", gen=99)) is False    # 全量结果不能被窄档覆盖
+    assert s.put(_r(mode="fast", gen=99)) is False
+    r = s.get("a.mp4")
+    assert r is not None and r.mode == "full"

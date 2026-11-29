@@ -22,15 +22,18 @@ from PySide6.QtWidgets import (
 
 from videoqc.app.config import Config, config_hash
 from videoqc.app.controller import ScanController
-from videoqc.app.session import MODE_RANK, Session
+from videoqc.app.session import Session
 from videoqc.core.constants import PROBE_TIMEOUT_SEC
 from videoqc.core.model import FileResult, StreamInfo
+from videoqc.core.scan_mode import covers
+from videoqc.core.scan_mode import label as mode_label
 from videoqc.media import probe
 from videoqc.media.paths import ROOT, binaries_present, iter_videos
 from videoqc.media.report import dump_json, render_markdown, report_paths
 from videoqc.ui.file_table import FileTableModel, FileTableView
 from videoqc.ui.issue_panel import IssuePanel
 from videoqc.ui.player_panel import PlayerPanel, _clock
+from videoqc.ui.scan_panel import ScanOptionsPanel
 
 
 def _fmt_size(n: int | None) -> str | None:
@@ -60,13 +63,15 @@ def _info_text(s: StreamInfo | None) -> str:
             parts.append(f"{fps:.2f}".rstrip("0").rstrip(".") + "fps")
     if s.duration:
         parts.append(_clock(int(s.duration * 1000)))
-    for extra in (_fmt_size(s.size_bytes),
-                  f"{s.bit_rate / 1e6:.1f} Mbps" if s.bit_rate else None):
+    for extra in (_fmt_size(s.size_bytes), f"{s.bit_rate / 1e6:.1f} Mbps" if s.bit_rate else None):
         if extra:
             parts.append(extra)
     a = s.audio
-    parts.append(f"{a.get('codec') or '?'} {a.get('sample_rate') or '?'}Hz "
-                 f"{a.get('channels') or '?'}ch" if a else "无音轨")
+    parts.append(
+        f"{a.get('codec') or '?'} {a.get('sample_rate') or '?'}Hz {a.get('channels') or '?'}ch"
+        if a
+        else "无音轨"
+    )
     return " · ".join(parts)
 
 
@@ -83,6 +88,7 @@ class MainWindow(QMainWindow):
         self.table.setModel(self.model)
         self.player = PlayerPanel(self)
         self.issues = IssuePanel(cfg, self)
+        self.scan_panel = ScanOptionsPanel(self, scan_fast=cfg.scan_fast, scan_video=cfg.scan_video)
         self.controller = ScanController(cfg, self.session, self)
         self.ask_before_quit = True  # 测试可置 False：扫描中关窗不弹确认框
         self._paths: list[str] = []
@@ -92,6 +98,7 @@ class MainWindow(QMainWindow):
         self._current = ""  # 播放器里正在放的文件
         self._dur_pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="duration")
         self._stages: dict[str, str] = {}
+        self._scan_mode = "fast"  # 给状态栏文案用（父窗口与 controller 各自记账）
 
         self.setWindowTitle("videoqc — 视频质检")
         self.resize(1280, 800)
@@ -113,6 +120,7 @@ class MainWindow(QMainWindow):
         lv = QVBoxLayout(left)
         lv.setContentsMargins(0, 0, 0, 0)
         lv.addWidget(self.table, 1)
+        lv.addWidget(self.scan_panel)
 
         # 右区：播放器固定右上 1/4×1/4，问题面板吃掉剩余空间
         player_row = QHBoxLayout()
@@ -152,19 +160,11 @@ class MainWindow(QMainWindow):
     def _build_toolbar(self) -> None:
         tb = self.addToolBar("主")
         tb.setMovable(False)
-        self.act_open = QAction("选择目录…", self)
+        self.act_open = QAction("选择目录", self)
         self.act_open.setShortcut(QKeySequence("Ctrl+O"))
-        self.act_fast = QAction("快速扫描", self)
-        self.act_fast.setShortcut(QKeySequence("F5"))
-        self.act_full = QAction("深度扫描", self)
-        self.act_full.setShortcut(QKeySequence("F6"))
-        self.act_stop = QAction("停止", self)
-        self.act_stop.setShortcut(QKeySequence("Esc"))
-        self.act_stop.setEnabled(False)
         self.act_export = QAction("导出报告", self)
         self.act_export.setShortcut(QKeySequence("Ctrl+S"))
-        for a in (self.act_open, self.act_fast, self.act_full, self.act_stop):
-            tb.addAction(a)
+        tb.addAction(self.act_open)
         tb.addSeparator()
         tb.addAction(self.act_export)
 
@@ -186,6 +186,7 @@ class MainWindow(QMainWindow):
             ),
             ("Shift+Left", lambda: self.player.step(-1)),
             ("Shift+Right", lambda: self.player.step(1)),
+            ("Esc", self.stop_scan),
         ]
         for keys, fn in bindings:
             act = QAction(self)
@@ -196,10 +197,9 @@ class MainWindow(QMainWindow):
 
     def _wire(self) -> None:
         self.act_open.triggered.connect(self.choose_directory)
-        self.act_fast.triggered.connect(lambda: self.scan("fast"))
-        self.act_full.triggered.connect(lambda: self.scan("full"))
-        self.act_stop.triggered.connect(self.stop_scan)
         self.act_export.triggered.connect(self.export_report)
+        self.scan_panel.scan_requested.connect(self.scan)
+        self.scan_panel.stop_requested.connect(self.stop_scan)
         self.table.open_requested.connect(self._open_row)
         self.table.selectionModel().currentRowChanged.connect(
             lambda cur, _prev: self._on_row(cur.row())
@@ -207,7 +207,9 @@ class MainWindow(QMainWindow):
         self.issues.issue_activated.connect(self._on_issue_activated)
         self.issues.issue_focused.connect(self._on_issue_focused)
         self.player.playing_changed.connect(self.controller.set_playing)
+        self.scan_panel.selection_changed.connect(lambda _f, _v: self._update_targets())
         self.duration_ready.connect(self.model.set_duration)
+        self.duration_ready.connect(lambda _p, _s: self._update_targets())
         self.info_ready.connect(self._on_info)
 
         c = self.controller
@@ -252,6 +254,7 @@ class MainWindow(QMainWindow):
         self.player.set_info("")
         self._paths = [str(p) for p in iter_videos(d, self.cfg.extensions)]
         self.model.set_paths(self._paths)
+        self._update_targets()
         self.issues.load(None)
         self.player.player.stop()
         self._set_summary()
@@ -302,7 +305,7 @@ class MainWindow(QMainWindow):
             return
         r = self.session.get(path)
         self.issues.load(r, self._stages.get(path))
-        if r is None and self.cfg.quick_check_on_select:
+        if r is None and self.cfg.quick_check_on_select and self.cfg.scan_fast:
             self.controller.start([path], "fast")
 
     def _open_row(self, row: int) -> None:
@@ -320,17 +323,20 @@ class MainWindow(QMainWindow):
         self.player.fps(fps)
         self.player.set_has_audio(bool(r and r.streams and r.streams.has_audio))
         self.player.seek_to(0.0, autoplay=True)  # 双击即播（SPEC §7.5）
-        if r and r.mode == "full":
+        if r is not None:
             self.issues.load(r)
 
     # ---- 扫描 ----
     def scan(self, mode: str) -> None:
-        """深度扫描总是重扫全部文件；快速扫描只补没有全量结果的文件（SPEC §7.5）。"""
+        """按档位增量扫描：已有结果覆盖所需档位的文件跳过（停止后重扫不重复已完成的部分）。"""
+        if self.controller.is_running() and self._scan_mode == mode:
+            return  # 同一档位已在跑：重复触发（双击/回车）不许把在飞的这一轮清掉重来
         paths = [p for p in dict.fromkeys(self._paths) if p]
-        if mode == "fast":
-            paths = [p for p in paths if self._rank(p) < MODE_RANK["full"]]
+        paths = [p for p in paths if not covers(self._mode(p), mode)]
         if not paths:
-            self.status_left.setText("没有需要扫描的文件")
+            self.status_left.setText(
+                "没有需要扫描的文件（已是该档位或更全的结果，要重扫请重新选择目录）"
+            )
             return
         # 开工先清上一轮的颜色/问题数，每个文件扫完再各自上色
         self.session.drop(paths)
@@ -338,23 +344,44 @@ class MainWindow(QMainWindow):
         row = self.table.currentIndex().row()
         if row >= 0 and self.model.path_at(row) in set(paths):
             self.issues.load(None)
-        self.act_stop.setEnabled(True)
-        self.status_left.setText(
-            f"开始{'深度' if mode == 'full' else '快速'}扫描：{len(paths)} 个文件"
-        )
+        self.scan_panel.set_busy(True)
+        self._scan_mode = mode
+        self.status_left.setText(f"开始检测（{mode_label(mode)}）：{len(paths)} 个文件")
         self.progress.setRange(0, len(paths))
         self.progress.setValue(0)
         self.progress.setFormat("%v / %m")
         self.progress.show()
         self.controller.start(paths, mode)
 
-    def _rank(self, path: str) -> int:
+    def _mode(self, path: str) -> str | None:
+        """只有跑完、且源文件没被换过的结果算「已覆盖」。"""
         r = self.session.get(path)
-        return MODE_RANK.get(r.mode, 0) if r else 0
+        if r is None or r.status != "done":
+            return None
+        try:
+            st = Path(path).stat()
+        except OSError:
+            return None
+        if r.mtime and abs(st.st_mtime - r.mtime) > 1.0:
+            return None  # 文件被重写过：旧结论不可信
+        if r.streams is not None and r.streams.size_bytes and st.st_size != r.streams.size_bytes:
+            return None
+        return r.mode
+
+    def _update_targets(self) -> None:
+        """把文件大小与已知时长交给面板算 ETA（未探测完时长为 None，面板会自行降级）。"""
+        files: list[tuple[float, float | None]] = []
+        for p in self._paths:
+            try:
+                size = float(Path(p).stat().st_size)
+            except OSError:
+                size = 0.0
+            files.append((size, self.model.duration_of(p)))
+        self.scan_panel.set_targets(files)
 
     def stop_scan(self) -> None:
         self.controller.stop()
-        self.act_stop.setEnabled(False)
+        self.scan_panel.set_busy(False)
         self.status_left.setText("已停止，保留已完成结果")
 
     def _on_file_started(self, path: str, _mode: str) -> None:
@@ -371,11 +398,14 @@ class MainWindow(QMainWindow):
         self.progress.setValue(self.progress.value() + 1)
         self.model.set_result(r)
         self._set_summary()
+        self.status_left.setText(
+            f"检测中（{mode_label(self._scan_mode)}）：{self.progress.value()}/{self.progress.maximum()} 个文件"
+        )
         if r.path == self.model.path_at(self.table.currentIndex().row()):
             self.issues.load(r)
 
     def _on_scan_finished(self, _mode: str, info: dict) -> None:
-        self.act_stop.setEnabled(False)
+        self.scan_panel.set_busy(False)
         self.progress.hide()
         self._set_summary()
         self.status_left.setText(
@@ -408,9 +438,7 @@ class MainWindow(QMainWindow):
         out = []
         for p in self._paths:
             r = self.session.get(p)
-            out.append(
-                r if r is not None else FileResult(path=p, mode="none", status="pending")
-            )
+            out.append(r if r is not None else FileResult(path=p, mode="none", status="pending"))
         return out or self.session.all()
 
     def export_report(self) -> None:

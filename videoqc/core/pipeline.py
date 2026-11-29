@@ -13,11 +13,12 @@ from pathlib import Path
 
 from videoqc.app.config import Config
 from videoqc.app.logging_setup import get_logger
-from videoqc.core.constants import PACKETS_TIMEOUT_MAX, PROBE_TIMEOUT_SEC
+from videoqc.core.constants import PACKETS_TIMEOUT_MAX, PROBE_TIMEOUT_SEC, TIER_ALWAYS, TIER_VIDEO
 from videoqc.core.context import FileContext
 from videoqc.core.detectors import DETECTORS
 from videoqc.core.merge import merge_issues
 from videoqc.core.model import FileResult, Issue, StreamInfo
+from videoqc.core.scan_mode import has as mode_has
 from videoqc.media.probe import ProbeError, parse_rate, probe_packets, probe_streams
 from videoqc.media.runners import run_decode_pass
 
@@ -34,6 +35,8 @@ def analyze_file(
 ) -> FileResult:
     t0 = time.perf_counter()
     ctx = FileContext(Path(path), cfg)
+    with suppress(OSError):
+        ctx.mtime = Path(path).stat().st_mtime  # 增量重扫用；取不到就当未知（0.0）
     status = "done"
     error: str | None = None
     log = get_logger()
@@ -56,6 +59,7 @@ def analyze_file(
             issues=ctx.issues,
             error=error,
             elapsed_sec=round(time.perf_counter() - t0, 2),
+            mtime=ctx.mtime,
         )
 
     stage("probe")
@@ -77,9 +81,14 @@ def analyze_file(
     if cancel_event.is_set():
         return _cancelled(finish, error)
 
-    if mode == "full":
+    # 画面档要逐帧解码；快速档只需解音频（D06/D07/D16），比视频解码便宜 40 倍
+    want_video = mode_has(mode, TIER_VIDEO)
+    want_decode = want_video or (
+        mode_has(mode, "fast") and bool(ctx.streams and ctx.streams.has_audio)
+    )
+    if want_decode:
         stage("decode")
-        _stage_decode(ctx, cfg, video, origin, cancel_event, log)
+        _stage_decode(ctx, cfg, video, origin, cancel_event, log, video_chain=want_video)
         if cancel_event.is_set():
             return _cancelled(finish, error)
 
@@ -162,8 +171,13 @@ def _stage_decode(
     origin: float,
     cancel_event,
     log: logging.Logger,
+    *,
+    video_chain: bool,
 ) -> None:
-    """一趟解码同时拿事件与采样（旧实现分两趟，耗时翻倍）。"""
+    """一趟解码同时拿事件与采样（旧实现分两趟，耗时翻倍）。
+
+    video_chain=False 时只跑音频链（快速档）：没有画面事件与样本，画面检测器自行兜底。
+    """
     streams = ctx.streams
     audio = streams.audio if streams else None
     try:
@@ -177,6 +191,7 @@ def _stage_decode(
             video_index=(video or {}).get("index"),
             audio_index=(audio or {}).get("index"),
             cancel_event=cancel_event,
+            video_chain=video_chain,
         )
         ctx.samples = ctx.decode.samples
     except Exception as e:
@@ -188,8 +203,8 @@ def _stage_decode(
 
 
 def _run_detectors(ctx: FileContext, mode: str) -> None:
-    for det, full_only in DETECTORS:
-        if full_only and mode != "full":  # 唯一门控点：快检不跑画面/音频类
+    for det, tier in DETECTORS:
+        if tier != TIER_ALWAYS and not mode_has(mode, tier):  # 唯一门控点：按档位组合跑
             continue
         try:
             ctx.issues += det(ctx)

@@ -76,6 +76,7 @@ videoqc/
 │  ├─ constants.py       # 内部判定常量（不开放给用户，报告不列出）
 │  ├─ context.py         # FileContext（检测器输入容器）
 │  ├─ pipeline.py        # analyze_file() 三阶段编排（探测 → 包级 → 解码+采样）
+│  ├─ scan_mode.py       # 档位集合：mode_of()/covers()/has()/groups()/label()
 │  ├─ merge.py           # merge_issues() 合并/降级/排序
 │  └─ detectors/
 │     ├─ __init__.py     # CHECKS（报告附录唯一来源）+ DETECTORS
@@ -84,7 +85,7 @@ videoqc/
 │     ├─ freeze.py       # D05, D09
 │     ├─ audio.py        # D06, D07, D08
 │     ├─ colorcast.py    # D10, D11
-│     └─ corruption.py   # D12
+│     └─ corruption.py   # D12（坏包）, D15, D16（解码异常）
 ├─ media/
 │  ├─ probe.py           # probe_streams(), probe_packets(), ffmpeg_version()
 │  ├─ runners.py         # run_decode_pass()（单趟：事件 + 32×18 采样），进程/双线程/配对/收尾
@@ -94,6 +95,7 @@ videoqc/
 │  └─ paths.py           # ROOT, BIN_DIR, ffmpeg_path(), ffprobe_path(), long_path(), is_video(), iter_videos()
 ├─ app/
 │  ├─ config.py          # DEFAULTS, Config, load_config()
+│  ├─ estimate.py        # estimate_sec()/fmt_duration()（ETA 常数在 core/constants.py）
 │  ├─ session.py         # Session（内存结果表 + generation）
 │  ├─ controller.py      # ScanController(QObject) + ThreadPoolExecutor 提交
 │  └─ cli.py             # headless
@@ -102,6 +104,7 @@ videoqc/
    ├─ file_table.py      # FileTableModel + FileTableView
    ├─ player_panel.py    # PlayerPanel
    ├─ issue_panel.py     # IssuePanel
+   ├─ scan_panel.py      # ScanOptionsPanel（左下档位选择 + ETA）
    └─ theme.py           # 行底色与级别配色常量
 assets/app.ico
 config.json
@@ -287,6 +290,8 @@ class Config:
     av_offset_sec: float; truncation_gap_sec: float
     color_cast_threshold: float; color_sample_sec: float; color_window_sec: float
     hdr_tonemap: bool; report_dir: str
+    # 档位（可组合：两个都 true = 全量）
+    scan_fast: bool; scan_video: bool
     # 派生
     @property
     def sample_interval(self) -> float: return self.color_sample_sec
@@ -316,6 +321,8 @@ class Config:
 | color_window_sec | float | 15.0 | 2..300 | clamp |
 | hdr_tonemap | bool | true | — | 非 bool → 默认 |
 | report_dir | str | "reports" | — | 空 → 默认 |
+| scan_fast | bool | true | — | 非 bool → 默认；与 scan_video 独立组合 |
+| scan_video | bool | true | — | 非 bool → 默认；两个都 false 时 CLI 退出码 2、GUI 置灰开始按钮 |
 
 其余判定常量（freeze ≥10s 升 high、冻结/黑场重叠 80%、黑场覆盖 30%、缺失占比 0.5%、采样覆盖 ≥80%、探测超时 30s）集中在 `core/constants.py`，不进 `config.json`（用户不需要碰），报告不列出（v1 只保留头部的 `config_hash`，用于判断两份报告是否可比）。
 
@@ -362,14 +369,17 @@ ffprobe -v error -select_streams v:0 \
 - 空包（0 个）→ 抛 `ProbeError("no video packets")`。
 - `missing_pts` 计入 `stats.packets_missing_pts`；`missing_pts / total > 1%` 时由 D04 报 info（时间戳缺失，D03 会漏报）。
 
-### 4.3 `media/runners.py :: run_decode_pass(path, cfg, *, has_audio, origin_sec, duration_sec, cancel_event) -> DecodeEvents`
+### 4.3 `media/runners.py :: run_decode_pass(path, cfg, *, has_audio, origin_sec, duration_sec, cancel_event, video_chain=True) -> DecodeEvents`
+
+> `video_chain=False` 时 `_build_cmd` 只拼音频输出（`-map 0:a:0? -af ... -f null`），不拼视频输出管，`DecodeEvents` 里没有事件与采样。快速档就是靠这个把解码成本从 `时长/25.8` 降到 `时长/1145`（视频解码 ~8 核·秒每秒墙钟，音频解码 ~0.1 核）。
 
 > 内部拆成 `_filter_chain` / `_build_cmd` / `_start`（拉进程+两个读线程）/ `_collect_samples`（帧与 pts 配对）/ `_finish`（kill 与 join）。
 > stderr 的文案正则与事件状态机在 `media/stderr_parse.py`，这是全项目唯一与 ffmpeg 输出文案耦合的地方。
 
 ```bash
-# 有音轨（默认）
-ffmpeg -nostdin -hide_banner -nostats -v info \
+# 有音轨（默认）。-skip_loop_filter all 是解码器选项，必须放在 -i 之前：
+# 跳过环路滤波实测快 10%（26.7× → 29.3×），只影响像素细节，而探测只吃统计量
+ffmpeg -nostdin -hide_banner -nostats -skip_loop_filter all -v info \
   -i <path> -map 0:v:0 -map 0:a:0? \
   -vf "freezedetect=n={freeze_noise}:d={freeze_min_sec},blackdetect=d={black_min_sec}:pic_th=0.98:pix_th=0.10" \
   -af "silencedetect=n={silence_db}dB:d={silence_min_sec},volumedetect" \
@@ -415,7 +425,7 @@ ffmpeg -nostdin -hide_banner -nostats -v info -i <path> -map 0:v:0 \
   -pix_fmt rgb24 -f rawvideo pipe:1 \
   -map 0:a:0? -af "silencedetect=..,volumedetect" -f null os.devnull
 # 不用 -skip_frame nokey：只解关键帧时 fps 会把稀疏关键帧贴成名义时间，
-# 造成时间戳错位与尾部采样点丢失（见 OPTIMIZATION #1）。fps 需完整帧流取最近帧。
+# 造成时间戳错位与尾部采样点丢失。fps 需完整帧流取最近帧。
 # 两路都写 stdout 会互相踩，所以音频侧 `-f null os.devnull`。
 ```
 
@@ -471,12 +481,15 @@ origin = 0.0                                       # C1 唯一基准，probe 成
 2) if ctx.streams.video is None: D01 high; 返回
    origin = ctx.streams.video.start_time or 0.0
 3) on_stage("packets"); ctx.packets = probe_packets(path, origin, ...)   # 失败 → Issue(D01,low)，继续（快检核心）
-4) on_stage("decode");  ctx.decode = run_decode_pass(path, cfg, has_audio=..., origin_sec=origin,
-                                duration_sec=ctx.duration, hdr=..., video_index=..., audio_index=...,
-                                cancel_event=...) if mode=="full" else None
-   # 一趟解码同时产出：事件（freeze/black/silence/音量/错误）+ 32×18 采样（见 §4.4）
-5) on_stage("color");   ctx.samples = ctx.decode.samples            # 与第 4 步同一趟，full 模式才有
-6) for det in DETECTORS: ctx.issues += det(ctx)
+   want_video = mode_has(mode, TIER_VIDEO)                 # "video" / "full"
+   want_decode = want_video or (mode_has(mode, TIER_FAST) and ctx.streams.has_audio)
+4) on_stage("decode");  ctx.decode = run_decode_pass(..., video_chain=want_video) if want_decode else None
+   # 全量：视频链 + 音频链一趟出齐；画面档：只有视频链（音量够不着，D06/D07 不跑）
+   # 快速档：只有音频链 —— 声音类检测（D06/D07/D16）不需要画面，这是省时间的关键
+5) on_stage("color");   ctx.samples = ctx.decode.samples            # 同一趟，video_chain=True 才有
+6) for det, tier in DETECTORS: ctx.issues += det(ctx)
+   # 门控在这里：tier == TIER_ALWAYS 恒跑；否则 mode_has(mode, tier) 为假就跳过
+   # “快检”不含画面档、“画面”不含封装检查——两者不是深度关系（见 §7.6）
    if ctx.decode is not None and not ctx.decode.completed and not cancel_event.is_set() and not 超时:
        ctx.issues.append(Issue("decode_aborted", medium, "解码中途中断，画面类结论可能不完整"))
 7) merge_issues(ctx)                               # 含 C7 时间钳位
@@ -620,8 +633,17 @@ for (s,e) in decode.silences:
 if not samples: return []                       # fast 模式 或 HDR 回退
 # 按连续窗口找偏色段；三通道同号（整体亮/暗）不算偏色，纯色屏由 D11 报，这里排除
 runs = group_runs(samples, lambda x: is_color_cast(x, cfg) and not is_solid(x))
+base = median(x.cast for x in samples)          # 片内常态（v0.4.1）
+# 整片都带偏色（未做白平衡/风格化调色）：逐段报会刷出几十条重复，只留一条整片结论
+if runs and base > cfg.color_cast_threshold:
+    span = Σ span(run); if span >= cfg.color_window_sec:
+        Issue("color_cast", high if (span/dur >= 0.8 or median_cast > 60) else medium,
+              f"疑似偏{direction}（cast={median_cast:.0f}/255，覆盖 {span/dur:.0%}）",
+              start=runs[0][0].t, end=runs[-1][-1].t + cfg.color_sample_sec)
+        return out
 # 判据按秒（v0.3.4）：采样间隔可调，沿用“连续 N 个采样点”会让窗口随时间网格漂移
-for run in runs where span(run) >= cfg.color_window_sec:
+# 段必须明显强于片内常态（≥ base+12/255），否则整片偏色时每段都会各自成条
+for run in runs where span(run) >= cfg.color_window_sec and median_cast >= max(cfg.color_cast_threshold, base + 12):
     span = run[-1].t - run[0].t + cfg.color_sample_sec
     ratio = span / dur
     sev = high if (ratio >= 0.8 or median_cast > 60) else medium
@@ -638,7 +660,10 @@ for pred, kind, sev, text in [
     for run in group_runs(samples, pred):
         span = run[-1].t - run[0].t + cfg.color_sample_sec
         if kind == "solid_screen":
-            if span < 5.0: sev = medium          # 短于 5s 可能只是纯色场景/转场
+            # 纯色屏（v0.4.1）：亮度必须几乎不动（max y - min y ≤ 6），否则是海面/霓虹/舞台这类饱和场景
+            if max(y)-min(y) > 6: continue
+            if span < 5.0: continue              # 1~3s 的纯色是转场/闪白，真实素材每几分钟一个
+            sev = high if span >= 30.0 else medium
         elif span < 2.0: continue               # 过暗/过曝/纯色至少 2s：1s 网格下单帧不算
         Issue(kind, sev, f"{text}（{span:.0f}s）", start=run[0].t, end=run[-1].t,
               evidence={"samples": len(run), "span_sec": round(span, 1)})
@@ -647,20 +672,30 @@ for pred, kind, sev, text in [
 if len(samples) < 3: Issue("low_sample_count", info, f"仅采到 {len(samples)} 个样本，色彩结论仅供参考")
 ```
 
-#### D12 `corruption.check(ctx)`
+#### D12 `corruption.check(ctx)` —— 坏包（快速档，只读包级证据）
 ```
-if decode is None: return []
-# 两个来源分开报：坏包是传输层证据，解码错误是解码器证据；口径和严重度都不同
-if packets and packets.corrupt_flags:
+if packets and packets.corrupt_flags:      # 不需要解码：快检就能报
     ratio = packets.corrupt_flags / max(1, packets.packets)
     sev = high if (packets.corrupt_flags >= 4 or ratio > CORRUPT_RATIO_HIGH) else medium
     Issue("corrupt_packet", sev, f"视频包标记损坏 C/T（{ratio:.1%}）", ...)   # 1~3 个零星 C 位只算警告
+```
+
+#### D15 `corruption.check_d15(ctx)` —— 画面解码异常（画面档，需解码）
+```
+if decode is None: return []
 if decode.video_errors:
     sev = high if decode.video_errors > 50 else medium
-    Issue("decode_errors", sev, f"解码错误 {decode.video_errors} 处（疑似花屏/码流损坏）", ...)
+    Issue("decode_errors", sev, f"画面解码错误 {decode.video_errors} 处（疑似花屏/码流损坏）", ...)
+```
+
+#### D16 `corruption.check_d16(ctx)` —— 音频解码异常（快速档，音频链就够）
+```
+if decode is None: return []
 if decode.audio_errors:                       # 音频报错单独一条，不能冒充花屏
     Issue("audio_decode_errors", medium, f"音频解码错误 {decode.audio_errors} 处", ...)
 ```
+
+> 三项共用 `media/stderr_parse.py` 的计数；拆开是因为证据来源不同（包级 / 视频解码器 / 音频解码器）且档位不同。
 
 #### D13 `integrity.check_d13(ctx)`
 ```
@@ -710,7 +745,11 @@ class Session:
     def all(self) -> list[FileResult]         # 按 path 排序
 ```
 
-`put` 规则（C4/D19）：`existing is None` → 接受；否则先比 mode 等级（`MODE_RANK = {"none":0, "fast":1, "full":2}`）：`r` 等级 > `existing` 等级 → 接受，< → 拒绝，相等才比 `generation`（`r.generation > existing.generation` → 接受）。**不能只比 generation**：先提交后完成的 full 结果代次更小，会被刚完成的 fast 结果拦住，深度扫描白跑。
+`put` 规则（C4/D19）：`existing is None` → 接受；否则两条守卫：
+1. **更宽的档位结果不许被更窄的档位覆盖**：`existing.mode != r.mode and covers(existing.mode, r.mode)` → 拒绝（全量结果不能被快速/画面重扫抹掉，否则深度扫描白跑）。
+2. 同档位才比 `generation`（`r.generation > existing.generation` → 接受）。
+
+`covers()` 见 `core/scan_mode.py`：全量覆盖快检与画面，**快检与画面互不覆盖**（快检不含逐帧画面检查，画面档不含封装检查）。因此两个窄档之间换档重扫时直接替换旧结果——不能只比 generation：先提交后完成的 full 结果代次更小，会被刚完成的 fast 结果拦住。
 
 ### 6.2 `ScanController(QObject)`
 
@@ -728,6 +767,7 @@ scan_error   = Signal(str)             # 全局错误（如 ffmpeg 缺失）
 实现约定：
 - 内部 `ThreadPoolExecutor(max_workers=cfg.jobs)`；`stop()` 置 `cancel_event` 并 `executor.shutdown(cancel_futures=True)`。
 - 单文件去重（C3）：`self._running: dict[path, mode]`；已存在同/更高 mode → 跳过并在 `file_stage` 发 `"skipped"`（UI 文案「复用已有结果」）。
+- 增量重扫（v0.4.1）：`FileResult` 带 `mtime`，UI 判断「已覆盖」要求 `status=="done"`、`abs(源 mtime - 结果 mtime) <= 1s`、`size_bytes` 一致——素材被重写过就重扫，否则拿的是旧结论。
 - 每文件在**提交时**生成 `generation = next(self._gen)`（全局自增 int）；不得用完成顺序，否则盘上缓存与 put 优先级会错位。
 - pipeline 的 `on_stage` 回调 → `file_stage.emit(path, stage)`。
 - 播放中：`set_playing(bool)` → 实际 workers 从 2 降 1（不重建线程池，只在新任务提交时排队；简化实现：`jobs = 1 if playing else cfg.jobs`）。
@@ -736,7 +776,7 @@ scan_error   = Signal(str)             # 全局错误（如 ffmpeg 缺失）
 ### 6.3 `cli.py`
 
 ```
-videoqc.exe --headless PATH... [-o report.md] [--json report.json] [--jobs N] [--fast]
+videoqc.exe --headless PATH... [-o report.md] [--json report.json] [--jobs N] [--fast|--video]
             [--min-severity low|medium|high] [--timeout SEC] [--config FILE]
 ```
 - 线程池（`--jobs`，默认取 config.jobs）；完成顺序打乱后按路径重排，报告可 diff。每完成一个往 stderr 打一行 `[3/12] cam03.mp4 → warned`。路径里没有可分析文件时退出码 2（不能把写错的路径当"全部通过"）。
@@ -747,6 +787,7 @@ videoqc.exe --headless PATH... [-o report.md] [--json report.json] [--jobs N] [-
 - 未知参数、缺少参数值、目录不存在、文件不可读：使用 stderr 输出 `参数错误：...`，退出码 2，不生成报告。
 - `--min-severity` 只控制控制台与报告中是否列出低于阈值的 Issue，不改变文件结论、退出码和 JSON 内容。
 - `--jobs` 只覆盖本次 headless 执行，不写回配置文件。
+- `--fast` = 只做快速档（`scan_video=False`），`--video` = 只做画面档（`scan_fast=False`）；两个档位都关时退出码 2。
 
 ### 6.4 取消、导出与路径边界
 
@@ -766,11 +807,13 @@ videoqc.exe --headless PATH... [-o report.md] [--json report.json] [--jobs N] [-
 
 ```
 QMainWindow
-├─ QToolBar: [选择目录…] [快速扫描] [深度扫描] [停止] | [导出报告]
+├─ QToolBar: [选择目录…] | [导出报告]
 ├─ central QWidget → QVBoxLayout
 │   ├─ QLabel 汇总行（"共 12 个文件 · 通过 7 · 警告 3 · 失败 2"）+ 计数
 │   └─ QSplitter(Horizontal, 不可折叠)
-│       ├─ 左 QWidget（窗口宽 50%，下限 340px）: FileTableView（无按钮行）
+│       ├─ 左 QWidget（窗口宽 50%，下限 340px）: QVBoxLayout
+│       │   ├─ FileTableView（无按钮行，Stretch）
+│       │   └─ ScanOptionsPanel（固定高约 175px，见 §7.7）
 │       └─ 右 QWidget（QHBoxLayout+QVBoxLayout）
 │           ├─ 播放器行: PlayerPanel 占满右半区宽度、高度 50%
 │           │   （高度 = 窗口 50%，下限 240；宽度铺满右半区——不要写 50%·窗口宽，
@@ -842,14 +885,50 @@ class IssuePanel(QWidget):
 | 单击行 | `issue_panel.load(session.get(path), stage)`；若 `quick_check_on_select` 且无结果 → `controller.start([path], "fast")` |
 | 双击行/Enter | `player.load(path)` + **立即播放**（`seek_to(0, autoplay=True)`）；若已有 full 结果 → `issue_panel.load` |
 | 选择目录后 | 立刻用 2 线程跑轻量 `ffprobe` 填「时长」列（只读元数据，不解码），带代次守卫防止换目录后串行 |
-| 深度扫描 | 开工先 `session.drop(paths)` + `model.reset_results(paths)` 清掉这一轮要重扫的行（颜色/问题数回到未分析），再 `controller.start(全部文件, "full")`——深度扫描总是重扫，**完成一个填一个颜色** |
-| 停止 | `controller.stop()`；状态栏「已停止，保留已完成结果」 |
+| 开始检测 | 触发源是左下 `ScanOptionsPanel`（工具栏已无扫描按钮）。先把已有**跑完**结果已覆盖所需档位的文件过滤掉（所有档位都增量，含同档位；`status != "done"` 的 cancelled/超时结果不算覆盖），再 `session.drop(待扫)` + `model.reset_results(待扫)` 清掉这一轮要重扫的行，然后 `controller.start(待扫文件, mode)`——**完成一个填一个颜色**；待扫为空时状态栏提示「没有需要扫描的文件（要重扫请重新选择目录）」 |
+| 停止 | `ScanOptionsPanel` 的「停止」按钮（常驻，仅扫描中可点）或 `Esc` → `controller.stop()`；状态栏「已停止，保留已完成结果」 |
 | 扫描进度 | 工具栏→状态栏 `QProgressBar(0..N)`：`file_done` 递增，`scan_finished` 隐藏；比例模式下按合并去重后的文件数 |
 | 导出报告 | 若 `session.all()` 为空 → 提示；否则 `QFileDialog.getSaveFileName`（默认 `reports/report_时间.md`）→ `render_markdown` + `dump_json` 同目录 |
 | 拖入文件/目录 | 文件→播放；目录→选择目录 |
 | 关闭窗口 | 若 `controller.is_running()` → `QMessageBox` 确认 → `stop()` 后退出 |
 
-快捷键：`Space` 播放/暂停，`←/→` ±5s，`Shift+←/→` 逐帧，`Enter` 播放选中，`Ctrl+O` 选目录，`F5` 快速扫描，`F6` 深度扫描，`Esc` 停止扫描。
+快捷键：`Space` 播放/暂停，`←/→` ±5s，`Shift+←/→` 逐帧，`Enter` 播放选中，`Ctrl+O` 选目录，`Ctrl+S` 导出报告，`Esc` 停止扫描。
+
+### 7.6 档位、覆盖与 ETA（`core/scan_mode.py` + `app/estimate.py`）
+
+三档，用两个独立布尔表达（`scan_fast`/`scan_video`），**不是等级**：
+
+| 档位 | 组成 | 成本来源（实测常数，`core/constants.py`） |
+|------|------|------|
+| `fast` 快速 | 封装层 D01/D02/D03/D04/D08/D13/D14 + 坏包 D12 + 声音 D06/D07/D16 | 读全部包头 `size/600MB·s⁻¹`；音频链解码 `时长/1145`；每文件 `0.3s` 探测 |
+| `video` 画面 | 逐帧画面 D05/D09/D10/D11 + D15 | 视频链解码 `时长/25.8` |
+| `full` 全量 | 两组并集 | 两条链一趟 ffmpeg，几乎只多音频那点时间 |
+
+- `groups(mode)`：`fast→{fast}`、`video→{video}`、`full→{fast,video}`、`none/""→∅`。
+- `covers(done, wanted)`：`groups(done) ⊇ groups(wanted)` 且两侧非空 —— 即“已有结果能不能回答这次要检的问题”。
+- `mode_of(scan_fast, scan_video)`：两个都真 → `"full"`；只 fast → `"fast"`；只 video → `"video"`；都假 → `None`。
+- **档位之间不是深度关系**：`covers("fast", "video")` 与 `covers("video", "fast")` 都是假。GUI 换档重扫时按 `covers(cur, mode)` 过滤掉已有结果的文件，`full` 恒重扫。
+- ETA：`快速 = Σ(0.3 + size/600e6 + dur/1145)`，`画面 = Σ(dur/25.8)`，勾几组加几项；**不除以 `jobs`**（实测 `jobs=2` 对解码零收益，见 DESIGN）。任一时长未知 → 显示 `—`（宁缺勿错）。4 个 1080p30 测试文件：快速 `1 分 04 秒`、画面 `22 分 48 秒`。
+
+### 7.7 `ScanOptionsPanel`（`ui/scan_panel.py`）
+
+```text
+检测项
+┌ ☑ 快速 · 封装 + 声音 · 10 项 · 1 分 04 秒 ┐ ┌ ☑ 画面 · 逐帧解码 · 5 项 · 22 分 48 秒 ┐
+│ 文件完整 音画对齐 跳秒   时间戳        │ │ 画面冻结   黑场                       │
+│ 缺音轨   坏包     录制截断 静音段      │ │ 偏色       曝光/纯色                  │
+│ 音量异常 音频解码                      │ │ 画面解码                              │
+└────────────────────────────────────────┘ └───────────────────────────────────────┘
+ 4 个文件 · 9:49:15 · 未检 画面 5 项                   23 分 52 秒 [开始检测] [停止]
+```
+
+- 两张等宽等高卡片（各 50%，`_Card(QFrame)` + `QCheckBox` 标题 + `QGridLayout(4 列/2 列)`），组内项目是只读文字，**整组勾/不勾**，两组可同时勾（= 全量）。
+- 选中态：`#2f6feb` 边框 + `#f4f8ff` 底色（`apply_state()` 写 `on` 属性，QSS 选择 `[on="true"]`）；未选中灰边灰字但仍可读。
+- 信号：`scan_requested(str)`（`开始检测`，载荷即 `mode()`）、`stop_requested()`（`停止`）、`selection_changed(bool, bool)`（刷新 ETA）、`set_targets([(size, duration)])`（选目录/补时长后调用）。
+- 「停止」按钮（`#stop`）常驻在「开始检测」旁边，只在扫描中可点（`set_busy` 控制），样式为白底红字描边；工具栏不再放扫描/停止按钮。
+- 都不勾 → ETA `—`、`btn_start` 置灰；扫描中 `set_busy(True)` 锁住两个复选框与按钮，`scan_finished` 再放开。
+- 默认值取 `cfg.scan_fast`/`cfg.scan_video`；`quick_check_on_select` 只在快速档勾着时对单行生效。
+- 项目名用短名（`文件完整`/`音画对齐`/`缺音轨`/`时间戳`/`画面解码`/`音频解码`），报告仍用 `CHECKS` 全名。
 
 ---
 
@@ -896,12 +975,15 @@ class IssuePanel(QWidget):
 ## 附录
 
 ### 检测项
-| ID | 检测项 | 本次是否执行 |
-|----|--------|--------------|
-| D01 | 文件完整性 | ✔ |
+| ID | 检测项 | 档位 | 本次是否执行 |
+|----|--------|------|--------------|
+| D01 | 文件完整性 | 快速 | ✔ |
 ...
 
 ```
+
+- 表头四列；`档位` 列出该检测项所属档位（`快速`/`画面`/`始终`），`本次是否执行` 按本报告的 `used` 模式集合与该项档位求交：命中写 `✔`，否则 `—`。
+- 只要有档位没执行，附录末尾加一行：`本次未执行：画面档（逐帧解码）——对应结论未经验证。`（多档用「、」连接）。
 
 > v1 报告**不列**阈值表与 ffmpeg 路径：报告是给人扫结论用的，不是审计材料。
 > 需要复现时用头部的 `config_hash` 前 8 位对照 `config.json`。
@@ -1050,10 +1132,11 @@ python tests/make_fixtures.py --bulk 24     # 生成 bulk_01..24.mp4：3s，每 
 - `test_model.py`：不变式、`fmt_tc`、结论派生（含 status=failed + high ⇒ failed）。
 - `test_config.py`：缺文件/坏 JSON/越界/未知键 → 告警与 clamp；`config_hash` 稳定。
 - `test_probe.py`：真实夹具的 `probe_streams`/`probe_packets`、损坏文件抛 `ProbeError`、报告路径 `_2` 不覆盖、`render_markdown` 结构断言。
-- `test_pipeline.py`：端到端快检通过；损坏文件 ⇒ `status="failed"` 且只有一条 `probe_failed` high。
+- `test_pipeline.py`：端到端快检通过；损坏文件 ⇒ `status="failed"` 且只有一条 `probe_failed` high；快速档只跑音频链（有 `mean_volume`、`sample_count==0`）；画面档有样本但无 `truncated`/`pts_gap`。
 - `test_decode.py`：`tests/data/*.log` 真实 stderr 样本喂解析器；D02–D14 合成 Context 用例；8 个夹具的全量端到端。
 - `test_frames.py`：1728 字节全 0/全 255/半红 → r,g,b,y,sat,cast；`cast_direction`；D10/D11 单元；cast 夹具端到端。
-- `test_session.py`：模式深度优先 + 代次（full 不被 fast 覆盖、full 代次更小也接受）、summary 计数、`drop()`。
+- `test_session.py`：档位覆盖优先 + 代次（full 不被 fast/画面覆盖；两个窄档互相替换；full 代次更小也接受）、summary 计数、`drop()`。
+- `test_estimate.py`：`mode_of`/`covers`/`groups`/`label`；ETA 只加勾选的档位、时长未知返回 `None`、音频常数与实测（8525s → 5~12s）一致；`fmt_duration` 四档进位。
 - `test_cli.py`：退出码 0/1/2 契约。
 - `test_ui.py`（offscreen）：加载与时长预填、扫描填结果与问题面板、列宽全程不变、导出 md+json、深度扫描先清色再上色、30 行列表超出可视区（滚动条出现、列宽不变、选中末行自动滚动）。
 

@@ -17,6 +17,8 @@
   "jobs": 2,
   "timeout_sec": 3600,
   "quick_check_on_select": true,
+  "scan_fast": true,
+  "scan_video": true,
   "pts_gap_factor": 3.0,
   "pts_gap_min": 0.2,
   "freeze_noise": 0.003,

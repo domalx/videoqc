@@ -3,6 +3,7 @@
 行 = 目录里发现的文件（始终全量），结果存在 dict 里按 path 回填。
 早期版本用「结果列表 + 待分析集合」两套数据拼行号，排序/回填后会错位（表现为少一行、空行）。
 """
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -21,7 +22,7 @@ from videoqc.core.model import FileResult, fmt_tc
 from videoqc.ui import theme
 
 COLUMNS = ["#", "名称", "时长", "问题数"]
-RANGE_TEXT = {"fast": "快检", "full": "全量", "none": "—", "": "—"}
+RANGE_TEXT = {"fast": "快检", "video": "画面", "full": "全量", "none": "—", "": "—"}
 
 
 class FileTableModel(QAbstractTableModel):
@@ -49,14 +50,18 @@ class FileTableModel(QAbstractTableModel):
         self._durations[path] = seconds
         self._touch(path, column=2)
 
+    def duration_of(self, path: str) -> float | None:
+        return self._durations.get(path)
+
     def reset_results(self, paths) -> None:
         """新一轮扫描开始：只清掉将被重扫的行，保留文件列表与已探测的时长。"""
         drop = [p for p in paths if p in self._results]
         for p in drop:
             del self._results[p]
         if drop and self._paths:
-            self.dataChanged.emit(self.index(0, 0),
-                                  self.index(len(self._paths) - 1, len(COLUMNS) - 1))
+            self.dataChanged.emit(
+                self.index(0, 0), self.index(len(self._paths) - 1, len(COLUMNS) - 1)
+            )
 
     def clear(self) -> None:
         self.beginResetModel()
@@ -83,8 +88,9 @@ class FileTableModel(QAbstractTableModel):
         if row < 0:
             return
         right = len(COLUMNS) - 1 if column is None else column
-        self.dataChanged.emit(self.index(row, 0 if column is None else column),
-                              self.index(row, right))
+        self.dataChanged.emit(
+            self.index(row, 0 if column is None else column), self.index(row, right)
+        )
 
     # ---- Qt 接口 ----
     def rowCount(self, parent=None) -> int:
@@ -105,26 +111,29 @@ class FileTableModel(QAbstractTableModel):
         path = self.path_at(index.row())
         if role == Qt.DisplayRole:
             if index.column() == 0:
-                return index.row() + 1          # 行号跟行序走，排序后重排
+                return index.row() + 1  # 行号跟行序走，排序后重排
             return _cell_text(r, path, index.column(), self._names, self._durations)
         if role == Qt.BackgroundRole and r is not None:
             return QBrush(theme.ROW_BG.get(_state(r), QColor("transparent")))
         if role == Qt.ToolTipRole:
             if r is None:
                 return f"{path}\n未分析"
-            return (f"{path}\n结论：{theme.CONCLUSION_TEXT[r.conclusion]} · 状态：{r.status}"
-                    f" · 模式：{RANGE_TEXT.get(r.mode or 'none', '—')}")
+            return (
+                f"{path}\n结论：{theme.CONCLUSION_TEXT[r.conclusion]} · 状态：{r.status}"
+                f" · 模式：{RANGE_TEXT.get(r.mode or 'none', '—')}"
+            )
         return None
 
+
 class FileTableView(QTableView):
-    open_requested = Signal(int)          # 双击/Enter 行号
+    open_requested = Signal(int)  # 双击/Enter 行号
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
         self.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.setSelectionMode(QAbstractItemView.SingleSelection)
         self.setAlternatingRowColors(False)
-        self.verticalHeader().setVisible(False)   # 行号是第 0 列，不用表头（表头格子像复选框）
+        self.verticalHeader().setVisible(False)  # 行号是第 0 列，不用表头（表头格子像复选框）
         self.doubleClicked.connect(lambda idx: self.open_requested.emit(idx.row()))
 
     def setModel(self, model) -> None:
