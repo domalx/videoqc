@@ -193,7 +193,7 @@ def test_render_markdown_contract():
     assert "工具：videoqc 0.3.0 · ffmpeg 9.1 · 模式：快检 · 阈值：" in md
     assert "## 概览" in md and "## 附录" in md and "### 检测项" in md
     payload = dump_json([r], root="D:/v", when=when, version="0.3.0", ffmpeg_ver="9.1", cfg=cfg)
-    assert '"schema_version": 2' in payload and '"passed": 1' in payload
+    assert '"schema_version": 3' in payload and '"passed": 1' in payload
 
 
 def test_render_markdown_survives_missing_stream_fields():

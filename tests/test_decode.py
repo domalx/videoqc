@@ -44,6 +44,13 @@ def test_parse_silence_and_volume(data_dir):
     assert ev.mean_volume == pytest.approx(-21.1) and ev.max_volume == pytest.approx(-17.8)
 
 
+def test_parse_ebur128_loudness(data_dir):
+    """R5：整体响度/真峰只在 Summary 里；进度行的 I:/TPK: 不能算，否则取到首帧的 -70。"""
+    ev = _parse("volume.log", data_dir)
+    assert ev.lufs == pytest.approx(-21.8)
+    assert ev.true_peak_db == pytest.approx(-17.8)
+
+
 def test_parse_audio_only_chain(data_dir):
     """快速档只跑音频链（无 showinfo 行）：音量/静音仍要能配对，样本必须为空。"""
     ev = _parse("audio_only.log", data_dir)
@@ -178,6 +185,14 @@ def test_d07_low_volume_and_clipping():
     assert kinds == {"low_volume": "medium", "clipping": "low"}
 
 
+def test_d07_clipping_uses_true_peak():
+    """采样峰 -3dB、真峰 -0.05dBTP：重建波形已经到平台上限，必须报削波。"""
+    ev = DecodeEvents(mean_volume=-20.0, max_volume=-3.0, true_peak_db=-0.05)
+    got = {i.kind: i for i in check_d07(_ctx(ev))}
+    assert got["clipping"].severity == "low"
+    assert got["clipping"].evidence["true_peak_db"] == pytest.approx(-0.05)
+
+
 def test_d08_no_audio():
     assert [i.kind for i in check_d08(_ctx(None, has_audio=False))] == ["no_audio"]
     assert check_d08(_ctx(None)) == []
@@ -301,6 +316,27 @@ def test_fixture_corrupt(data_dir):
     assert got.get("decode_errors") in ("medium", "high")
 
 
+@pytest.mark.parametrize("name", ["hevc10.mp4", "fullrange.mp4", "interlaced.mp4"])
+def test_fixture_codec_matrix_decodes(data_dir, name):
+    """HEVC 10bit / 全范围标签 / 交错：滤镜链不能崩，样本要拿得到。"""
+    r = _scan(data_dir / name)
+    assert r.status == "done"
+    assert r.stats["sample_count"] > 0
+    assert not [
+        i for i in r.issues if i.kind in ("internal_error", "decode_errors", "no_samples")
+    ]
+
+
+def test_fixture_rotated_reports_rotation(data_dir):
+    """Display Matrix 旋转（side_data_list）要进 D13，不能只认旧的 rotate tag。"""
+    assert _kinds(_scan(data_dir / "rotated.mp4")).get("rotated") == "info"
+
+
+def test_fixture_hd_untagged_color(data_dir):
+    """高清素材不标色彩空间：播放器自行猜矩阵，发 info。"""
+    assert _kinds(_scan(data_dir / "hd_untagged.mp4")).get("color_untagged") == "info"
+
+
 def test_fixture_base_is_clean(data_dir):
     r = _scan(data_dir / "base.mp4")
     assert [i for i in r.issues if i.severity in ("low", "medium", "high")] == []
@@ -332,3 +368,17 @@ def test_d07_quiet_but_not_silent_is_medium():
     ev = DecodeEvents(mean_volume=-46.0, silences=[(0.0, 20.0)])
     issues = check_d07(_ctx(ev, dur=100.0))
     assert [i.kind for i in issues] == ["low_volume"] and issues[0].severity == "medium"
+
+
+def test_skip_nonref_only_in_video_chain_and_before_input():
+    from videoqc.media.runners import _build_cmd
+
+    on = _build_cmd("x.mp4", Config(), has_audio=True, hdr=False, video_chain=True)
+    assert on[on.index("-skip_frame") + 1] == "noref" and on.index("-skip_frame") < on.index("-i")
+
+    off = _build_cmd(
+        "x.mp4", Config(skip_nonref=False), has_audio=True, hdr=False, video_chain=True
+    )
+    assert "-skip_frame" not in off
+    fast = _build_cmd("x.mp4", Config(), has_audio=True, hdr=False, video_chain=False)
+    assert "-skip_frame" not in fast

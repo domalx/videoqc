@@ -21,7 +21,10 @@ from videoqc.media.stderr_parse import SHOWINFO_PTS, State, close_open, parse_li
 
 FRAME_W, FRAME_H = 32, 18
 FRAME_BYTES = FRAME_W * FRAME_H * 3
-_DETECT_SCALE = "scale=480:-2:flags=area"  # 检测用分辨率（采样最后仍缩到 32x18）
+_DETECT_SCALE = (
+    # out_range=tv：显式钉住输出范围，全范围标签/无标签的文件不让下游 rgb 转换自己猜
+    "scale=480:-2:flags=area:in_range=auto:out_range=tv"
+)
 _TONEMAP = "zscale=t=linear:npl=100,tonemap=hable,zscale=t=bt709:m=bt709:p=bt709,"
 _STDERR_TAIL = 50
 _PAIR_TIMEOUT = 2.0  # 帧与 showinfo 行配对的等待上限
@@ -65,6 +68,12 @@ def _build_cmd(
         "-nostats",
         "-skip_loop_filter",
         "all",  # 跳过环路滤波：实测解码快 10%，只影响像素细节（探测只看统计量）
+    ]
+    if video_chain and cfg.skip_nonref:
+        # 只解参考帧：735s/720p 实测 10.4s → 7.1s；B 帧间隔 ≤0.1s，冻结/黑场/偏色
+        # 采样与色度统计看不出差别（夹具与真实素材逐项对比过，见 v0.5.1 CHANGELOG）
+        cmd += ["-skip_frame", "noref"]
+    cmd += [
         "-v",
         "info",
         "-i",
@@ -88,7 +97,7 @@ def _build_cmd(
             "-map",
             "0:a:0?",
             "-af",
-            f"silencedetect=n={cfg.silence_db}dB:d={cfg.silence_min_sec},volumedetect",
+            f"silencedetect=n={cfg.silence_db}dB:d={cfg.silence_min_sec},volumedetect,ebur128=peak=true",
             "-f",
             "null",
             os.devnull,
@@ -216,7 +225,10 @@ def _finish(run: _Run, deadline: float, *, killed: bool, timed_out: bool) -> tup
         except subprocess.TimeoutExpired:
             proc.kill()
             timed_out = True
-    rc = proc.wait()
+    try:
+        rc = proc.wait(timeout=10)  # kill 后仍卡 IO 的极端情况不能把整轮扫描挂死
+    except subprocess.TimeoutExpired:
+        rc = -9
     run.err_reader.join(timeout=5)  # 等 stderr 读完，尾部事件才算数
     run.frame_reader.join(timeout=2)
     for stream in (proc.stdout, proc.stderr):

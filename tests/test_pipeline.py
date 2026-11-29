@@ -63,6 +63,43 @@ def test_fast_mode_decodes_audio_only(data_dir):
     assert r.stats["sample_count"] == 0         # 视频链没跑
 
 
+def test_video_mode_reads_no_packets(data_dir):
+    """R7：画面档没有检测项吃包，packet_count 必须是 0（省掉一遍全片 ffprobe）。"""
+    p = data_dir / "base.mp4"
+    if not p.exists():
+        pytest.skip("缺少夹具 tests/data/base.mp4")
+    r = analyze_file(p, Config(), "video", 0, threading.Event())
+    assert r.stats["packet_count"] == 0
+
+
+def test_corrupt_flags_force_full_frame_decode(data_dir, monkeypatch):
+    """R1：包级已确认坏包时，noref 要关掉改逐帧全解，否则 B 帧花屏看不到。"""
+    import videoqc.core.pipeline as pl
+    from videoqc.core.model import DecodeEvents, PacketStats
+
+    seen: list[bool] = []
+
+    def _fake_packets(*_a, **_k):
+        return PacketStats(
+            pts=[0.0, 0.04],
+            p50=0.04,
+            dts_non_monotonic=0,
+            dup_pts=0,
+            corrupt_flags=2,
+            first_ts=0.0,
+            last_ts=4.0,
+        )
+
+    def _fake_decode(_path, cfg, **_k):
+        seen.append(cfg.skip_nonref)
+        return DecodeEvents(completed=True, mean_volume=-20.0)
+
+    monkeypatch.setattr(pl, "probe_packets", _fake_packets)
+    monkeypatch.setattr(pl, "run_decode_pass", _fake_decode)
+    analyze_file(data_dir / "base.mp4", Config(), "full", 0, threading.Event())
+    assert seen == [False]
+
+
 def test_video_mode_skips_packet_checks(data_dir):
     """只勾画面：不报截断/跳秒这类封装问题，但拿到画面样本。"""
     p = data_dir / "base.mp4"

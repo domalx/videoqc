@@ -1,8 +1,14 @@
-"""D06 静音段、D07 音量异常、D08 无音轨。"""
+"""D06 静音段、D07 音量异常、D08 无音轨、D17 音频断点。"""
 from __future__ import annotations
+
+from itertools import pairwise
 
 from videoqc.core.context import FileContext
 from videoqc.core.model import Issue
+
+_GAP_MIN_SEC = 0.5  # 断点门槛：AAC 单帧 ~21ms，0.5s 已是二十多帧空档
+_GAP_HIGH_SEC = 2.0  # 单次断点这么长直接 high
+_CUT_TOL = 0.5  # 视频同处也断 ⇒ 剪辑切点，归 D03，这里不重复报
 
 
 def check_d06(ctx: FileContext) -> list[Issue]:
@@ -45,9 +51,11 @@ def check_d07(ctx: FileContext) -> list[Issue]:
     if decode.mean_volume is None and decode.completed:
         out.append(Issue("empty_audio", "high", "音频流没有有效采样",
                          detail="有音轨但解不出声音，可能是空轨道"))
-    if xv is not None and xv >= ctx.cfg.clipping_db:
-        out.append(Issue("clipping", "low", f"存在削波风险（峰值 {xv:.1f}dB）",
-                         evidence={"max_volume": xv}))
+    # 削波用真峰（dBTP）：采样峰测不到重建波形的过冲，-0.1dBTP 才是平台的实际门槛
+    peak = decode.true_peak_db if decode.true_peak_db is not None else xv
+    if peak is not None and peak >= ctx.cfg.clipping_db:
+        out.append(Issue("clipping", "low", f"存在削波风险（真峰 {peak:.1f}dBTP）",
+                         evidence={"true_peak_db": peak}))
     return out
 
 
@@ -64,3 +72,32 @@ def _silence_ratio(decode, dur: float) -> float:
 
 def _has_audio(ctx: FileContext) -> bool:
     return ctx.streams is None or ctx.streams.has_audio
+
+
+def check_d17(ctx: FileContext) -> list[Issue]:
+    """音频包时间轴上的空档（掉音/音轨被剪断）。只读包级证据，不需要解码。
+
+    排除两类已知的正常断点：与视频同步断开的是剪辑切点（D03 报），尾部音频先收尾
+    的是音轨比视频短（D02 报尾端差）。
+    """
+    packets = ctx.packets
+    if packets is None or packets.audio is None:
+        return []
+    thr = max(packets.p50 * ctx.cfg.pts_gap_factor, packets.p50 + ctx.cfg.pts_gap_min)
+    video_gaps = [(a, b) for a, b in pairwise(packets.pts) if b - a > thr]
+    v_end = packets.last_ts + (packets.p50 or 0.0)
+
+    out: list[Issue] = []
+    for a, b in packets.audio.gaps:
+        d = b - a
+        if d < _GAP_MIN_SEC or b >= v_end - 1.0:
+            continue
+        if any(va <= b + _CUT_TOL and vb >= a - _CUT_TOL for va, vb in video_gaps):
+            continue
+        out.append(Issue(
+            "audio_gap", "high" if d >= _GAP_HIGH_SEC else "medium",
+            f"音频断点 {d:.1f}s", start=a, end=b,
+            detail="声音在此处为空档（音频包不连续），视频侧无对应断点",
+            evidence={"gap": round(d, 3)},
+        ))
+    return out

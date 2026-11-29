@@ -161,18 +161,16 @@ def main(argv: list[str] | None = None) -> int:
     scan_root = (
         str(Path(opts.paths[0]).resolve()) if len(opts.paths) == 1 else " + ".join(opts.paths)
     )
-    md_path.write_text(
-        render_markdown(
-            results,
-            root=scan_root,
-            cfg=cfg,
-            when=when,
-            version=__version__,
-            ffmpeg_ver=short_version(ver),
-            min_severity=opts.min_severity,
-        ),
-        encoding="utf-8",
+    md_text = render_markdown(
+        results,
+        root=scan_root,
+        cfg=cfg,
+        when=when,
+        version=__version__,
+        ffmpeg_ver=short_version(ver),
+        min_severity=opts.min_severity,
     )
+    md_path.write_text(md_text, encoding="utf-8")
     json_path.write_text(
         dump_json(results, root=scan_root, when=when, version=__version__, ffmpeg_ver=ver, cfg=cfg),
         encoding="utf-8",

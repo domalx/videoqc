@@ -98,6 +98,77 @@ def main() -> int:
         "copy",
         "cast.mp4",
     )
+    # 10bit HEVC：10bit 解码 → rgb 统计的路径（其余夹具都是 8bit h264）
+    ff(
+        "-f",
+        "lavfi",
+        "-i",
+        "testsrc2=s=320x180:r=30",
+        "-t",
+        "3",
+        "-pix_fmt",
+        "yuv420p10le",
+        "-c:v",
+        "libx265",
+        "-x265-params",
+        "log-level=error",
+        "-color_range",
+        "tv",
+        "-colorspace",
+        "bt709",
+        "-color_primaries",
+        "bt709",
+        "-color_trc",
+        "bt709",
+        "-tag:v",
+        "hvc1",
+        "hevc10.mp4",
+    )
+
+    # 全范围误标：画面还是 tv 范围，容器却标 color_range=pc（真实素材的典型形态）
+    ff(
+        "-i",
+        "base.mp4",
+        "-an",
+        "-c:v",
+        "libx264",
+        "-color_range",
+        "pc",
+        "-colorspace",
+        "bt709",
+        "-color_primaries",
+        "bt709",
+        "-color_trc",
+        "bt709",
+        "fullrange.mp4",
+    )
+
+    # 交错：tff 隔行，验证滤镜链不会因此崩或在逐行统计上失控
+    ff(
+        "-f",
+        "lavfi",
+        "-i",
+        "testsrc2=s=320x180:r=25",
+        "-t",
+        "3",
+        "-vf",
+        "interlace=scan=tff",
+        "-flags",
+        "+ildct+ilme",
+        "-c:v",
+        "libx264",
+        "-x264opts",
+        "tff=1",
+        "interlaced.mp4",
+    )
+
+    # 旋转元数据：mp4 Display Matrix 90°，probe._rotation 的回归夹具
+    ff("-display_rotation", "90", "-i", "base.mp4", "-c", "copy", "rotated.mp4")
+
+    # 高清 + 无色彩标签：D13 color_untagged 的回归夹具
+    ff("-f", "lavfi", "-i", "testsrc2=s=1280x720:r=30", "-t", "2", "-c:v", "libx264",
+       "hd_untagged.mp4")
+
     ff("-i", "base.mp4", "-an", "noaudio.mp4")
     ff("-i", "base.mp4", "-af", "volume=0", "muted.mp4")
     ff("-i", "base.mp4", "-af", "volume=20dB", "hot.mp4")
@@ -178,7 +249,7 @@ def _has_audio(path: Path) -> bool:
 def capture_logs() -> None:
     """把真实的 ffmpeg stderr 存成夹具：`test_decode.py` 的解析器要拿真样本说话。"""
     vf = "freezedetect=n=0.003:d=2.0,blackdetect=d=0.5:pic_th=0.98:pix_th=0.10"
-    af = "silencedetect=n=-50dB:d=3.0,volumedetect"
+    af = "silencedetect=n=-50dB:d=3.0,volumedetect,ebur128=peak=true"
     for log, src in (
         ("freeze.log", "freeze3.mp4"),
         ("black.log", "black4.mp4"),

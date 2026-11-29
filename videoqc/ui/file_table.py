@@ -77,6 +77,21 @@ class FileTableModel(QAbstractTableModel):
         except ValueError:
             return -1
 
+    def sort(self, column: int, order: Qt.SortOrder = Qt.AscendingOrder) -> None:
+        """点表头排序。结果按 path 存在 dict，重排 _paths 不会错位。"""
+        keys = {
+            0: lambda p: p,  # 「#」列按目录序（= 原始 path 序）
+            1: lambda p: (self._names.get(p) or p).lower(),
+            2: lambda p: self._durations.get(p) or 0.0,
+            3: lambda p: len(self._results[p].issues) if p in self._results else -1,
+        }
+        key = keys.get(column)
+        if key is None:
+            return
+        self.beginResetModel()
+        self._paths.sort(key=key, reverse=order == Qt.DescendingOrder)
+        self.endResetModel()
+
     def path_at(self, row: int) -> str:
         return self._paths[row] if 0 <= row < len(self._paths) else ""
 
@@ -135,6 +150,10 @@ class FileTableView(QTableView):
         self.setAlternatingRowColors(False)
         self.verticalHeader().setVisible(False)  # 行号是第 0 列，不用表头（表头格子像复选框）
         self.doubleClicked.connect(lambda idx: self.open_requested.emit(idx.row()))
+        # 默认仍按目录序：setSortingEnabled 会立即按 sortIndicator（默认第 0 列）排一次，
+        # 而 sort(0) 就是原始顺序，所以先清掉指示器避免表头先亮一个箭头。
+        self.setSortingEnabled(True)
+        self.horizontalHeader().setSortIndicator(-1, Qt.AscendingOrder)
 
     def setModel(self, model) -> None:
         super().setModel(model)

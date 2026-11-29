@@ -17,7 +17,7 @@ from videoqc.core.scan_mode import groups
 from videoqc.core.scan_mode import label as mode_label_of
 from videoqc.media.probe import parse_rate
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3  # v3：files[] 多给 conclusion（v2 只能从 issues 反推，diff 不可靠）
 SEV_ICON = {"high": "❌", "medium": "⚠️", "low": "⚠️", "info": "ℹ️"}
 CONCLUSION_ICON = {
     "passed": "✅ 通过",
@@ -123,7 +123,11 @@ def _stream_line(s: StreamInfo) -> str:
     else:
         audio = "无音轨"
     kbps = f"{s.bit_rate / 1000:.0f}kbps" if s.bit_rate else "码率未知"
-    return f"容器 {s.container} · {v.get('codec') or '未知'} {size} {rate} {kbps} · 音频：{audio}"
+    color = " ".join(str(x) for x in (v.get("color_space"), v.get("color_range")) if x)
+    return (
+        f"容器 {s.container} · {v.get('codec') or '未知'} {size} {rate} {kbps}"
+        f"{f' {color}' if color else ''} · 音频：{audio}"
+    )
 
 
 def _detail_block(idx: int, r: FileResult, cfg: Config, issues: list[Issue]) -> list[str]:
@@ -132,6 +136,12 @@ def _detail_block(idx: int, r: FileResult, cfg: Config, issues: list[Issue]) -> 
     s = r.streams
     if s and s.video:
         out += [_stream_line(s), ""]
+    lufs, tp = r.stats.get("lufs"), r.stats.get("true_peak_db")
+    if lufs is not None:
+        out += [
+            f"响度 {lufs:.1f} LUFS" + (f" · 真峰 {tp:.1f} dBFS" if tp is not None else ""),
+            "",
+        ]
     if issues:
         out += ["| 时间 | 类型 | 级别 | 描述 | 证据 |", "|------|------|------|------|------|"]
         for i in issues:
@@ -251,7 +261,7 @@ def dump_json(
         },
         "generated_at": when.isoformat(timespec="seconds"),
         "root": root,
-        "files": [{"ok": r.ok, **asdict(r)} for r in results],
+        "files": [{"ok": r.ok, "conclusion": r.conclusion, **asdict(r)} for r in results],
         "summary": {"total": len(results), **counts, "kinds": kinds},
     }
     return json.dumps(payload, ensure_ascii=False, indent=2)

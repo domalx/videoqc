@@ -12,10 +12,11 @@ Input #0, mov,mp4,m4a,3gp,3g2,mj2, from 'corrupt.mp4':
   Stream #0:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 44100 Hz, mono, fltp, 68 kb/s (default)
     Metadata:
       handler_name    : SoundHandler
-[Parsed_volumedetect_1 @ 000001d6ed0df0c0] n_samples: 0
+[Parsed_volumedetect_1 @ 000002221f0f8740] n_samples: 0
 Stream mapping:
   Stream #0:0 -> #0:0 (h264 (native) -> wrapped_avframe (native))
   Stream #0:1 -> #0:1 (aac (native) -> pcm_s16le (native))
+[Parsed_ebur128_2 @ 000002222108be80] t: 0.0999773  TARGET:-23 LUFS    M:-120.7 S:-120.7     I: -70.0 LUFS       LRA:   0.0 LU  FTPK: -17.8 dBFS  TPK: -17.8 dBFS
 Output #0, null, to 'pipe:':
   Metadata:
     encoder         : Lavf63.16.100
@@ -27,40 +28,253 @@ Output #0, null, to 'pipe:':
     Metadata:
       encoder         : Lavc63.24.100 pcm_s16le
       handler_name    : SoundHandler
-[h264 @ 000001d6ed1be8c0] Invalid NAL unit size (0 > 661).
-[h264 @ 000001d6ed1be8c0] missing picture in access unit with size 665
-[aac @ 000001d6eef91900] channel element 0.0 is not allocated
-[h264 @ 000001d6ed1be8c0] Invalid NAL unit size (0 > 825).
-[h264 @ 000001d6ed1be8c0] missing picture in access unit with size 829
-[aist#0:1/aac @ 000001d6ed13db00] [dec:aac @ 000001d6eef0aac0] Error submitting packet to decoder: Invalid data found when processing input
-[aac @ 000001d6eef91900] channel element 0.0 is not allocated
-[aist#0:1/aac @ 000001d6ed13db00] [dec:aac @ 000001d6eef0aac0] Error submitting packet to decoder: Invalid data found when processing input
-[h264 @ 000001d6ed1be8c0] Invalid NAL unit size (0 > 1693).
-[h264 @ 000001d6ed1be8c0] missing picture in access unit with size 1697
-[aac @ 000001d6eef91900] channel element 0.0 is not allocated
-[aist#0:1/aac @ 000001d6ed13db00] [dec:aac @ 000001d6eef0aac0] Error submitting packet to decoder: Invalid data found when processing input
-[h264 @ 000001d6eeeaea00] Invalid NAL unit size (0 > 661).
-[h264 @ 000001d6eeeaea00] Error splitting the input into NAL units.
-[aac @ 000001d6eef91900] channel element 0.0 is not allocated
-[h264 @ 000001d6ed1be8c0] Invalid NAL unit size (0 > 879).
-[h264 @ 000001d6ed1be8c0] missing picture in access unit with size 883
-[aist#0:1/aac @ 000001d6ed13db00] [dec:aac @ 000001d6eef0aac0] Error submitting packet to decoder: Invalid data found when processing input
-[h264 @ 000001d6eef42d80] Invalid NAL unit size (0 > 825).
-[h264 @ 000001d6eef42d80] Error splitting the input into NAL units.
-[aac @ 000001d6eef91900] channel element 0.0 is not allocated
-[aist#0:1/aac @ 000001d6ed13db00] [dec:aac @ 000001d6eef0aac0] Error submitting packet to decoder: Invalid data found when processing input
-[h264 @ 000001d6eef6b000] Invalid NAL unit size (0 > 1693).
-[h264 @ 000001d6eef6b000] Error splitting the input into NAL units.
-[h264 @ 000001d6eef91540] Invalid NAL unit size (0 > 879).
-[h264 @ 000001d6eef91540] Error splitting the input into NAL units.
-[h264 @ 000001d6eeea9600] mmco: unref short failure
-[vist#0:0/h264 @ 000001d6ed1bec80] [dec:h264 @ 000001d6ed16f980] Error submitting packet to decoder: Invalid data found when processing input
-    Last message repeated 3 times
-[Parsed_volumedetect_1 @ 000001d6ed0df6c0] n_samples: 876880
-[Parsed_volumedetect_1 @ 000001d6ed0df6c0] mean_volume: -21.1 dB
-[Parsed_volumedetect_1 @ 000001d6ed0df6c0] max_volume: -16.3 dB
-[Parsed_volumedetect_1 @ 000001d6ed0df6c0] histogram_16db: 83
-[Parsed_volumedetect_1 @ 000001d6ed0df6c0] histogram_17db: 167
-[Parsed_volumedetect_1 @ 000001d6ed0df6c0] histogram_18db: 254269
-[out#0/null @ 000001d6ed0f3440] video:247KiB audio:1713KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown
-frame=  596 fps=0.0 q=-0.0 Lsize=N/A time=00:00:20.00 bitrate=N/A speed= 433x elapsed=0:00:00.04    
+[Parsed_ebur128_2 @ 000002222108be80] t: 0.199977   TARGET:-23 LUFS    M:-120.7 S:-120.7     I: -70.0 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 0.299977   TARGET:-23 LUFS    M:-120.7 S:-120.7     I: -70.0 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 0.399977   TARGET:-23 LUFS    M: -21.8 S:-120.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 0.499977   TARGET:-23 LUFS    M: -21.8 S:-120.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 0.599977   TARGET:-23 LUFS    M: -21.8 S:-120.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 0.699977   TARGET:-23 LUFS    M: -21.8 S:-120.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 0.799977   TARGET:-23 LUFS    M: -21.8 S:-120.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 0.899977   TARGET:-23 LUFS    M: -21.8 S:-120.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 0.999977   TARGET:-23 LUFS    M: -21.8 S:-120.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 1.099977   TARGET:-23 LUFS    M: -21.7 S:-120.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 1.199977   TARGET:-23 LUFS    M: -21.8 S:-120.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 1.299977   TARGET:-23 LUFS    M: -21.8 S:-120.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 1.399977   TARGET:-23 LUFS    M: -21.8 S:-120.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 1.499977   TARGET:-23 LUFS    M: -21.8 S:-120.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 1.599977   TARGET:-23 LUFS    M: -21.8 S:-120.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 1.699977   TARGET:-23 LUFS    M: -21.8 S:-120.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 1.799977   TARGET:-23 LUFS    M: -21.8 S:-120.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 1.899977   TARGET:-23 LUFS    M: -21.8 S:-120.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 1.999977   TARGET:-23 LUFS    M: -21.8 S:-120.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 2.099977   TARGET:-23 LUFS    M: -21.8 S:-120.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 2.199977   TARGET:-23 LUFS    M: -21.8 S:-120.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 2.299977   TARGET:-23 LUFS    M: -21.8 S:-120.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 2.399977   TARGET:-23 LUFS    M: -21.8 S:-120.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 2.499977   TARGET:-23 LUFS    M: -21.8 S:-120.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 2.599977   TARGET:-23 LUFS    M: -21.8 S:-120.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 2.699977   TARGET:-23 LUFS    M: -21.8 S:-120.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 2.799977   TARGET:-23 LUFS    M: -21.8 S:-120.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.1 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 2.899977   TARGET:-23 LUFS    M: -21.8 S:-120.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 2.999977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:  20.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 3.099977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:  20.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 3.199977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:  20.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 3.299977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:  20.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 3.399977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 3.499977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 3.599977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 3.699977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 3.799977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 3.899977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 3.999977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 4.099977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 4.199977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 4.299977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 4.399977   TARGET:-23 LUFS    M: -21.7 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 4.499977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 4.599977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 4.699977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 4.799977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 4.899977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 4.999977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 5.099977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.1 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 5.199977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 5.299977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 5.399977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 5.499977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 5.599977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 5.699977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 5.799977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 5.899977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.1 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 5.999977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 6.099977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 6.199977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 6.299977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.1 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 6.399977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 6.499977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 6.599977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 6.699977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 6.799977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 6.899977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 6.999977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 7.099977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 7.199977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 7.299977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 7.399977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 7.499977   TARGET:-23 LUFS    M: -21.7 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 7.599977   TARGET:-23 LUFS    M: -21.7 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 7.699977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 7.799977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 7.899977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 7.999977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 8.099977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 8.199977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 8.299977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 8.399977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 8.499977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 8.599977   TARGET:-23 LUFS    M: -21.7 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 8.699977   TARGET:-23 LUFS    M: -21.7 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 8.799977   TARGET:-23 LUFS    M: -21.7 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 8.899977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 8.999977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 9.099977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 9.199977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 9.299977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 9.399977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 9.499977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 9.599977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 9.699977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 9.799977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 9.899977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.1 dBFS  TPK: -17.8 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 9.999977   TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[h264 @ 0000022220cf4180] Invalid NAL unit size (0 > 661).
+[h264 @ 0000022220cf4180] missing picture in access unit with size 665
+[h264 @ 0000022220d131c0] Invalid NAL unit size (0 > 661).
+[h264 @ 0000022220d131c0] Error splitting the input into NAL units.
+[Parsed_ebur128_2 @ 000002222108be80] t: 10.099977  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[h264 @ 0000022220cf4180] Invalid NAL unit size (0 > 825).
+[h264 @ 0000022220cf4180] missing picture in access unit with size 829
+[aac @ 000002221f0f6040] channel element 0.0 is not allocated
+[h264 @ 0000022220d2a840] Invalid NAL unit size (0 > 825).
+[h264 @ 0000022220d2a840] Error splitting the input into NAL units.
+[aist#0:1/aac @ 000002221f101100] [dec:aac @ 000002221f0f84c0] Error submitting packet to decoder: Invalid data found when processing input
+[aac @ 000002221f0f6040] channel element 0.0 is not allocated
+[aist#0:1/aac @ 000002221f101100] [dec:aac @ 000002221f0f84c0] Error submitting packet to decoder: Invalid data found when processing input
+[h264 @ 0000022220cf4180] Invalid NAL unit size (0 > 1693).
+[h264 @ 0000022220cf4180] missing picture in access unit with size 1697
+[aac @ 000002221f0f6040] channel element 0.0 is not allocated
+[h264 @ 0000022220cf4180] Invalid NAL unit size (0 > 879).
+[h264 @ 0000022220cf4180] missing picture in access unit with size 883
+[aist#0:1/aac @ 000002221f101100] [dec:aac @ 000002221f0f84c0] Error submitting packet to decoder: Invalid data found when processing input
+[h264 @ 000002221f16df80] Invalid NAL unit size (0 > 1693).
+[h264 @ 000002221f16df80] Error splitting the input into NAL units.
+[aac @ 000002221f0f6040] channel element 0.0 is not allocated
+[aist#0:1/aac @ 000002221f101100] [dec:aac @ 000002221f0f84c0] Error submitting packet to decoder: Invalid data found when processing input
+[h264 @ 000002221f16e880] Invalid NAL unit size (0 > 879).
+[h264 @ 000002221f16e880] Error splitting the input into NAL units.
+[aac @ 000002221f0f6040] channel element 0.0 is not allocated
+[aist#0:1/aac @ 000002221f101100] [dec:aac @ 000002221f0f84c0] Error submitting packet to decoder: Invalid data found when processing input
+[Parsed_ebur128_2 @ 000002222108be80] t: 10.199977  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -17.8 dBFS
+[h264 @ 0000022220c4e980] mmco: unref short failure
+[Parsed_ebur128_2 @ 000002222108be80] t: 10.416077  TARGET:-23 LUFS    M: -21.7 S: -21.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -16.3 dBFS  TPK: -16.3 dBFS
+[vist#0:0/h264 @ 000002221f100f40] [dec:h264 @ 000002221f108440] Error submitting packet to decoder: Invalid data found when processing input
+    Last message repeated 1 times
+[Parsed_ebur128_2 @ 000002222108be80] t: 10.516077  TARGET:-23 LUFS    M: -21.7 S: -21.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[vist#0:0/h264 @ 000002221f100f40] [dec:h264 @ 000002221f108440] Error submitting packet to decoder: Invalid data found when processing input
+    Last message repeated 1 times
+[Parsed_ebur128_2 @ 000002222108be80] t: 10.616077  TARGET:-23 LUFS    M: -21.7 S: -21.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 10.716077  TARGET:-23 LUFS    M: -21.7 S: -21.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 10.816077  TARGET:-23 LUFS    M: -21.8 S: -21.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 10.916077  TARGET:-23 LUFS    M: -21.8 S: -21.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 11.016077  TARGET:-23 LUFS    M: -21.8 S: -21.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 11.116077  TARGET:-23 LUFS    M: -21.8 S: -21.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 11.216077  TARGET:-23 LUFS    M: -21.8 S: -21.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 11.316077  TARGET:-23 LUFS    M: -21.8 S: -21.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 11.416077  TARGET:-23 LUFS    M: -21.8 S: -21.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 11.516077  TARGET:-23 LUFS    M: -21.8 S: -21.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 11.616077  TARGET:-23 LUFS    M: -21.8 S: -21.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 11.716077  TARGET:-23 LUFS    M: -21.8 S: -21.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 11.816077  TARGET:-23 LUFS    M: -21.8 S: -21.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 11.916077  TARGET:-23 LUFS    M: -21.8 S: -21.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 12.016077  TARGET:-23 LUFS    M: -21.8 S: -21.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.1 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 12.116077  TARGET:-23 LUFS    M: -21.8 S: -21.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 12.216077  TARGET:-23 LUFS    M: -21.8 S: -21.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 12.316077  TARGET:-23 LUFS    M: -21.8 S: -21.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 12.416077  TARGET:-23 LUFS    M: -21.8 S: -21.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 12.516077  TARGET:-23 LUFS    M: -21.7 S: -21.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 12.616077  TARGET:-23 LUFS    M: -21.8 S: -21.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 12.716077  TARGET:-23 LUFS    M: -21.8 S: -21.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.1 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 12.816077  TARGET:-23 LUFS    M: -21.8 S: -21.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 12.916077  TARGET:-23 LUFS    M: -21.8 S: -21.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 13.016077  TARGET:-23 LUFS    M: -21.8 S: -21.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.1 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 13.116077  TARGET:-23 LUFS    M: -21.8 S: -21.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 13.216077  TARGET:-23 LUFS    M: -21.8 S: -21.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 13.316077  TARGET:-23 LUFS    M: -21.8 S: -21.7     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.1 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 13.416077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 13.516077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 13.616077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 13.716077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.1 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 13.816077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 13.916077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 14.016077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 14.116077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 14.216077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 14.316077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 14.416077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 14.516077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 14.616077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 14.716077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 14.816077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.1 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 14.916077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 15.016077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 15.116077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 15.216077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 15.316077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 15.416077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 15.516077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 15.616077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 15.716077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 15.816077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 15.916077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 16.016077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 16.116077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 16.216077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 16.316077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 16.416077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 16.516077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 16.616077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 16.716077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 16.816077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 16.916077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 17.016077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 17.116077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 17.216077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 17.316077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 17.416077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 17.516077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 17.616077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 17.716077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 17.816077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 17.916077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 18.016077  TARGET:-23 LUFS    M: -21.7 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 18.116077  TARGET:-23 LUFS    M: -21.7 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 18.216077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 18.316077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 18.416077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 18.516077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 18.616077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 18.716077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 18.816077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 18.916077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 19.016077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.1 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 19.116077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 19.216077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 19.316077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 19.416077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 19.516077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 19.616077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 19.716077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 19.816077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] t: 19.916077  TARGET:-23 LUFS    M: -21.8 S: -21.8     I: -21.8 LUFS       LRA:   0.0 LU  FTPK: -18.0 dBFS  TPK: -16.3 dBFS
+[Parsed_ebur128_2 @ 000002222108be80] Summary:
+
+  Integrated loudness:
+    I:         -21.8 LUFS
+    Threshold: -31.8 LUFS
+
+  Loudness range:
+    LRA:         0.0 LU
+    Threshold: -41.8 LUFS
+    LRA low:   -21.8 LUFS
+    LRA high:  -21.8 LUFS
+
+  True peak:
+    Peak:      -16.3 dBFS
+[Parsed_volumedetect_1 @ 000002222100bd40] n_samples: 876880
+[Parsed_volumedetect_1 @ 000002222100bd40] mean_volume: -21.1 dB
+[Parsed_volumedetect_1 @ 000002222100bd40] max_volume: -16.3 dB
+[Parsed_volumedetect_1 @ 000002222100bd40] histogram_16db: 83
+[Parsed_volumedetect_1 @ 000002222100bd40] histogram_17db: 167
+[Parsed_volumedetect_1 @ 000002222100bd40] histogram_18db: 254269
+[out#0/null @ 000002221f09f540] video:247KiB audio:1713KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown
+frame=  596 fps=0.0 q=-0.0 Lsize=N/A time=00:00:20.00 bitrate=N/A speed= 271x elapsed=0:00:00.07    

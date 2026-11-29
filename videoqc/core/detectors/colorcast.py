@@ -52,7 +52,6 @@ def check_d10(ctx: FileContext) -> list[Issue]:
         return out
 
     base = median(s.cast for s in samples)  # 片内常态：只报明显强于它的段
-    base = median(s.cast for s in samples)  # 片内常态：只报明显强于它的段
     for run in hits:
         first, last = run[0], run[-1]
         span = _span(run, ctx.cfg.color_sample_sec)

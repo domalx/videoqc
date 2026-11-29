@@ -18,8 +18,8 @@ Output #0, null, to 'pipe:':
     Metadata:
       encoder         : Lavc63.24.100 wrapped_avframe
       handler_name    : VideoHandler
-[Parsed_freezedetect_0 @ 000002e26f1abb40] lavfi.freezedetect.freeze_start: 4
-[Parsed_freezedetect_0 @ 000002e26f1abb40] lavfi.freezedetect.freeze_duration: 3
-[Parsed_freezedetect_0 @ 000002e26f1abb40] lavfi.freezedetect.freeze_end: 7
-[out#0/null @ 000002e26d570e80] video:124KiB audio:0KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown
-frame=  300 fps=0.0 q=-0.0 Lsize=N/A time=00:00:10.00 bitrate=N/A speed= 387x elapsed=0:00:00.02    
+[Parsed_freezedetect_0 @ 00000295748b3b40] lavfi.freezedetect.freeze_start: 4
+[Parsed_freezedetect_0 @ 00000295748b3b40] lavfi.freezedetect.freeze_duration: 3
+[Parsed_freezedetect_0 @ 00000295748b3b40] lavfi.freezedetect.freeze_end: 7
+[out#0/null @ 0000029572a31500] video:124KiB audio:0KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown
+frame=  300 fps=0.0 q=-0.0 Lsize=N/A time=00:00:10.00 bitrate=N/A speed= 412x elapsed=0:00:00.02    

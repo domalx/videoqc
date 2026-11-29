@@ -29,6 +29,7 @@ KIND_LABELS: dict[str, str] = {
     "corrupt_packet": "坏包",
     "decode_errors": "解码错误",
     "audio_decode_errors": "音频解码错误",
+    "audio_gap": "音频断点",
     "dts_non_monotonic": "DTS 非单调",
     "dup_pts": "重复时间戳",
     "audio_pts_anomaly": "音频时间戳异常",
@@ -47,6 +48,7 @@ KIND_LABELS: dict[str, str] = {
     "hdr": "HDR 素材",
     "rotated": "旋转元数据",
     "non_square_pixels": "非方形像素",
+    "color_untagged": "色彩未标注",
 }
 
 KINDS = frozenset(KIND_LABELS)

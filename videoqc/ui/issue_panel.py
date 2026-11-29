@@ -6,6 +6,8 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QBrush, QGuiApplication
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QComboBox,
+    QHBoxLayout,
     QHeaderView,
     QLabel,
     QMenu,
@@ -22,6 +24,7 @@ from videoqc.ui import theme
 
 COLS = ["#", "时间", "类型", "描述"]
 SEV_TEXT = {"high": "高", "medium": "中", "low": "低", "info": "提示"}
+SEV_RANK = {"high": 0, "medium": 1, "low": 2, "info": 3}
 STAGE_TEXT = {
     "probe": "探测",
     "packets": "读包",
@@ -39,10 +42,16 @@ class IssuePanel(QWidget):
         super().__init__(parent)
         self.cfg = cfg
         self._result: FileResult | None = None
-        self._issues: list[Issue] = []
+        self._issues: list[Issue] = []  # 全部（导航「下一个问题」按过滤后的列表走）
+        self._shown: list[Issue] = []  # 当前过滤条件下表里实际显示的
 
         self.header = QLabel("未分析 · 点「开始检测」或双击行", self)
         self.header.setStyleSheet("font-weight:600; padding:4px 2px;")
+        self.filter = QComboBox(self)
+        for text, keep in (("全部级别", None), ("仅高", "high"), ("中及以上", "medium"),
+                           ("低及以上", "low")):
+            self.filter.addItem(text, keep)
+        self.filter.setToolTip("只看指定级别的问题（不改判定，只改显示）")
 
         self.table = QTableWidget(0, len(COLS), self)
         self.table.setHorizontalHeaderLabels(COLS)
@@ -63,10 +72,16 @@ class IssuePanel(QWidget):
         self.table.itemSelectionChanged.connect(self._on_select)
         self.table.itemDoubleClicked.connect(self._activate_current)
 
+        top = QHBoxLayout()
+        top.setContentsMargins(0, 0, 0, 0)
+        top.addWidget(self.header, 1)
+        top.addWidget(QLabel("级别", self))
+        top.addWidget(self.filter)
         root = QVBoxLayout(self)
         root.setContentsMargins(4, 0, 0, 0)
-        root.addWidget(self.header)
+        root.addLayout(top)
         root.addWidget(self.table, 1)
+        self.filter.currentIndexChanged.connect(lambda _i: self._fill_table())
 
     # ---- 对外 ----
     def load(self, r: FileResult | None, stage: str | None = None) -> None:
@@ -85,8 +100,14 @@ class IssuePanel(QWidget):
 
     # ---- 内部 ----
     def _fill_table(self) -> None:
-        self.table.setRowCount(len(self._issues))
-        for row, i in enumerate(self._issues):
+        keep = self.filter.currentData()
+        self._shown = (
+            [i for i in self._issues if SEV_RANK[i.severity] <= SEV_RANK[keep]]
+            if keep
+            else list(self._issues)
+        )
+        self.table.setRowCount(len(self._shown))
+        for row, i in enumerate(self._shown):
             cells = [
                 str(row + 1),
                 _time_text(i),
@@ -103,7 +124,16 @@ class IssuePanel(QWidget):
 
     def _current(self) -> Issue | None:
         row = self.table.currentRow()
-        return self._issues[row] if 0 <= row < len(self._issues) else None
+        return self._shown[row] if 0 <= row < len(self._shown) else None
+
+    def step(self, delta: int) -> None:
+        """F3 / Shift+F3：在当前（过滤后的）问题列表里上下走一条，循环。"""
+        n = self.table.rowCount()
+        if not n:
+            return
+        row = self.table.currentRow()
+        row = 0 if row < 0 else (row + delta) % n
+        self.table.selectRow(row)
 
     def _on_select(self) -> None:
         i = self._current()

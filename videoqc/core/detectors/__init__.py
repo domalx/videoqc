@@ -10,7 +10,7 @@ from collections.abc import Callable
 
 from videoqc.core.constants import TIER_ALWAYS, TIER_FAST, TIER_VIDEO
 from videoqc.core.context import FileContext
-from videoqc.core.detectors.audio import check_d06, check_d07, check_d08
+from videoqc.core.detectors.audio import check_d06, check_d07, check_d08, check_d17
 from videoqc.core.detectors.colorcast import check_d10, check_d11
 from videoqc.core.detectors.corruption import check_d12, check_d15, check_d16
 from videoqc.core.detectors.freeze import check_d05, check_d09
@@ -38,6 +38,7 @@ CHECKS: list[tuple[str, str, Check, str]] = [
     ("D14", "录制中断截断", check_d14, TIER_FAST),
     ("D15", "画面解码异常", check_d15, TIER_VIDEO),
     ("D16", "音频解码异常", check_d16, TIER_FAST),
+    ("D17", "音频断点", check_d17, TIER_FAST),
 ]
 
 # (函数, 档位)

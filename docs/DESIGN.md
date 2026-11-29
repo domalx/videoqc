@@ -1,22 +1,22 @@
 # domaMedia · 录像质量检测工具（videoqc）设计文档
 
-版本：v0.3.3（缺陷修复 + 问题面板标题精简） · 目标平台：Windows 10/11 x64 · 交付形态：免安装压缩包（自带运行时与 ffmpeg）
+版本：v0.5.2（画面档提速 + 响度/真峰） · 目标平台：Windows 10/11 x64 · 交付形态：免安装压缩包（自带运行时与 ffmpeg）
 
 > 实现规格：`docs/SPEC.md`（接口、命令、正则、判定伪代码、测试夹具、验收清单）。本文与 SPEC 冲突时以 SPEC 为准并回改本文。
 >
-> 变更：v0.1 命令行检测工具 → v0.2 加桌面 GUI 与打包交付 → v0.3 按已确认约束收敛范围（H.264/MP4、<20 文件/目录、报告自用、不做缓存、阈值只改 config）→ v0.3.1 评审修订（时间基准含滤镜、结论单一来源、Session 接受规则、黑场/静音降级边界、配置补键、验收标准可执行化）→ v0.3.2 检测口径修正（D14 基准改为视频流时长、冻结与静音重叠降级、曝光/纯色按段报并新增纯色屏、新增时长过短/空音轨/采样率与声道检查） → v0.3.3 缺陷修复（D05 零长区间除零、解码配对失步不再中断、抽不到样本/采样中断显式上报、mypy 覆盖全包、问题面板标题只留文件名）。修订理由见 §18 ADR D17–D20。
+> 变更：v0.1 命令行检测工具 → v0.2 加桌面 GUI 与打包交付 → v0.3 按已确认约束收敛范围（H.264/MP4、<20 文件/目录、报告自用、不做缓存、阈值只改 config）→ v0.3.1 评审修订（时间基准含滤镜、结论单一来源、Session 接受规则、黑场/静音降级边界、配置补键、验收标准可执行化）→ v0.3.2 检测口径修正（D14 基准改为视频流时长、冻结与静音重叠降级、曝光/纯色按段报并新增纯色屏、新增时长过短/空音轨/采样率与声道检查） → v0.3.3 缺陷修复（D05 零长区间除零、解码配对失步不再中断、抽不到样本/采样中断显式上报、mypy 覆盖全包、问题面板标题只留文件名）→ v0.4 检测项拆「快速/画面」两档、D12 拆三项、选择面板与增量扫描→ v0.5.0 新增 D17 音频断点、耗时改实测速率、列表可排序与问题过滤/导航、按实测修正并行折算。修订理由见 §18 ADR D17–D20。
 
 ---
 
-## 0. 当前进度（截至 2026-11-24）
+## 0. 当前进度（截至 2026-11-29）
 
 | 项 | 现状 |
 |----|------|
 | 里程碑 | M1–M6 全部完成：探测/包统计 → D01–D14 → 报告（MD+JSON）→ CLI → GUI → PyInstaller 打包 |
-| 代码 | `videoqc/` 35 个文件、3910 行，无占位代码；`ruff check` 零发现，`mypy`（全包 `videoqc/`，`check_untyped_defs`）零发现 |
-| 测试 | `pytest -q` 123 项全绿；含 `tests/test_ui.py` 的 GUI 冒烟（offscreen：加载/时长预填/扫描/列宽稳定/导出/重扫先清色/30 行滚动）与 `tests/test_cli.py` 的退出码契约；素材 = 真实录像 2 个 + 生成夹具 10 个 + `bulk_*` 24 个（列表滚动用） |
-| 性能基准 | 全量扫描（ffmpeg 解码 + 抽帧 + 14 项检测）：705.6s 素材 29.9s，735.0s 素材 14.8s ≈ **24–50 倍速**；快检（只读包头）约 0.3s/文件 |
-| 交付 | `dist/videoqc-0.3.3-win64.zip` 132MB（解包 348MB）+ `.sha256`；另有 `dist/videoqc/videoqc.exe` 可直接运行（免解压）；`bin/` 为 ffmpeg/ffprobe 9.1 essentials（GPLv3） |
+| 代码 | `videoqc/` 39 个文件、5021 行，无占位代码；`ruff check` 零发现，`mypy`（全包 `videoqc/`，`check_untyped_defs`）零发现 |
+| 测试 | `pytest -q` 164 项全绿；含 `tests/test_ui.py` 的 GUI 冒烟（offscreen：加载/时长预填/扫描/列宽稳定/导出/重扫先清色/30 行滚动）与 `tests/test_cli.py` 的退出码契约；素材 = 真实录像 2 个 + 生成夹具 10 个 + `bulk_*` 24 个（列表滚动用） |
+| 性能基准 | 735.0s/720p 素材：全量 8.4s、画面档 8.0s（`-skip_frame noref` + 不读包）、快检 3.5s，画面档 ≈ **90 倍速**；本机 12 逻辑核，单文件已吃满 CPU |
+| 交付 | `dist/videoqc-0.4.1-win64.zip` + `.sha256`（0.5.x 尚未打包）；`bin/` 为 ffmpeg/ffprobe 9.1 essentials（GPLv3） |
 | 已知缺口 | ① 真实 VFR 素材上的 D03 跳变尚未肉眼核实（阈值已加 MAD 自适应，仍有残留误报的可能）；② 逐帧步进为关键帧级（误差 0–2s，已定不修）；③ CI 只在 windows-latest 跑（`.github/workflows/ci.yml`：下 ffmpeg → 生成夹具 → ruff/mypy/pytest），夹具与 `bin/` 都不入库；④ 画面采样对 ffmpeg stderr 文案仍强耦合，升级 ffmpeg 前须跑 `tests/data/*.log` 金样 |
 
 > 本节只记录「此刻真实存在的东西」；代码或交付物变了就改日期与数字，不写流水账。
@@ -59,9 +59,9 @@
   - [7.3 D03 跳秒 / 丢帧（核心）](#73-d03-跳秒--丢帧核心)
   - [7.4 D04 帧率与时序异常](#74-d04-帧率与时序异常)
   - [7.5 D05 冻结 + D09 黑场（同一进程）](#75-d05-冻结--d09-黑场同一进程)
-  - [7.6 D06 / D07 / D08 音频](#76-d06--d07--d08-音频)
+  - [7.6 D06 / D07 / D08 / D17 音频](#76-d06--d07--d08--d17-音频)
   - [7.7 D10 偏色 / D11 过曝欠曝（关键帧采样）](#77-d10-偏色--d11-过曝欠曝关键帧采样)
-  - [7.8 D12 花屏 / 码流损坏](#78-d12-花屏--码流损坏)
+  - [7.8 D12 坏包 / D15 / D16 解码异常](#78-d12-坏包--d15--d16-解码异常)
   - [7.9 D14 尾部截断](#79-d14-尾部截断)
   - [7.10 合并规则（merge_issues()）](#710-合并规则merge_issues)
 - [8. 配置设计](#8-配置设计)
@@ -134,7 +134,7 @@
 | 素材编码 | **H.264 + MP4** | 播放不再依赖特殊 codec 支持，Qt/Media Foundation/Chromium 都能放；HDR、`.ts`、私有封装的风险从「必然遇到」降为「边缘情况」 |
 | 包体积 | **zip ≤ 200MB 可接受**（实测 80–160MB） | 不用为体积裁 codec/换 7z；ffmpeg 用 gyan.dev essentials 全量即可 |
 | 平台 | Windows 10/11 x64 | 单一构建目标，不做跨平台抽象 |
-| 单次扫描规模 | **单个目录 < 20 个文件** | 不需要断点续扫、不需要跨会话缓存；并发 2 足够；进度用「已完成/总数」文本即可 |
+| 单次扫描规模 | **单次 < 20 个文件**（枚举是 `rglob` 递归，指一个大目录会全捞出来） | 不需要断点续扫、不需要跨会话缓存；并发 2 足够；进度条 + 按实测速率的剩余时间 |
 | 报告读者 | **自己排查用** | 简洁 Markdown 即可：不做封面、不做问题截图、不做客户版排版 |
 | 结果留存 | **不需要，每次重扫** | 结果只存内存；去掉缓存层（少一个文件格式、少一类 bug） |
 | 阈值调整 | **手改 config.json 就够** | 界面只展示当前阈值快照；不做设置对话框、不做预设档位 |
@@ -328,17 +328,20 @@ videoqc-0.3-win64.zip
 | D03 | 跳秒 / 丢帧（PTS 跳变） | high | 包级 | 视频包 `pts_time` 序列 |
 | D04 | 帧率异常 / 时间戳非单调 | medium | 包级 | `pts/dts` 单调性、间隔分布 |
 | D05 | 卡顿 / 画面冻结 | medium | 解码 | `freezedetect` |
-| D06 | 无音轨（`require_audio` 可关） | high | 探测 | `codec_type=audio` 计数 |
-| D07 | 中途长静音 | medium | 解码 | `silencedetect` |
-| D08 | 全程静音 / 音量过低 / 削波 | high/medium | 解码 | `volumedetect` |
+| D06 | 静音段（首尾/中途） | info/medium/high | 解码 | `silencedetect` |
+| D07 | 音量异常（偏低/削波） | medium/low | 解码 | `volumedetect` |
+| D08 | 无音轨 / 空音轨（`require_audio` 可关） | high | 探测+解码 | `codec_type=audio` 计数、`mean_volume` 为空 |
 | D09 | 黑场 | medium | 解码 | `blackdetect` |
-| D10 | 偏色 | medium | 采样 | 关键帧 RGB 均值（灰世界） |
-| D11 | 过曝 / 欠曝 / 纯色帧 / 纯色屏 | low/high | 采样 | 关键帧 RGB 均值、饱和度、通道极差 |
-| D12 | 解码错误 / 花屏 | high | 解码 | ffmpeg stderr 错误计数、包 `flags` 含 `C`（Corrupt；`D`=Discard 不计） |
-| D13 | 元数据异常（HDR/旋转/SAR/采样率/声道） | info | 探测 | `color_transfer`、`rotate`、`pix_fmt`、`sample_rate` |
+| D10 | 偏色 | medium | 采样 | `fps` 采样 + 32×18 RGB 均值（灰世界） |
+| D11 | 过曝 / 欠曝 / 纯色帧 / 纯色屏 | low/high | 采样 | 同上 + 饱和度、通道极差 |
+| D12 | 坏包 | high | 包级 | 包 `flags` 含 `C`（Corrupt；`D`=Discard 不计）、`pts_time` 缺失 |
+| D13 | 素材口径（HDR/旋转/SAR/采样率/声道/时长过短） | info | 探测 | `color_transfer`、`rotate`、`pix_fmt`、`sample_rate` |
 | D14 | 录制截断 / 尾部异常 | medium | 探测+解码 | 尾部黑场、视频流时长 vs 包末端 |
+| D15 | 画面解码异常 | high | 解码 | ffmpeg stderr 视频侧错误计数 |
+| D16 | 音频解码异常 | high | 解码 | ffmpeg stderr 音频侧错误计数 |
+| D17 | 音频断点（掉音） | high/medium | 包级 | 音频包 `pts` 空档 > 0.5s，且视频侧同处无断点 |
 
-**快速模式（`--fast` / 面板上的「快检」）** 只跑 D01–D04、D06、D13、D14，需要解码/采样的 D05、D07–D12 跳过，面板顶部标注「未检画面与声音」。其中 D14 只跑「视频流时长 vs 末包」分支，尾部黑场分支需解码，随 D05 一起跳过。
+**快速模式（`--fast` / 面板上的「快检」）** 跑封装层 D01–D04/D12/D14、声音 D06/D07/D08/D16/D17 与口径 D13 共 11 项，需要逐帧解码的 D05/D09/D10/D11/D15 跳过，面板顶部标注「未检画面」。其中 D14 只跑「视频流时长 vs 末包」分支，尾部黑场分支需解码，随 D05 一起跳过。
 
 D13 的 HDR 标记是 D10/D11 的前置条件：HDR（`smpte2084`/`arib-std-b67`）时采样链前置 `zscale=t=linear,tonemap=hable`，失败则跳过偏色并记 info。
 
@@ -573,38 +576,43 @@ stderr 白名单解析：
 - 黑场：中段 > 1s → medium，> 5s → high；**触碰 t≈0 / 片尾且时长 < 30% 片长** 才降 info（常规片头片尾）。覆盖 ≥ 80% 片长 → medium 并措辞「几乎全片黑场」（镜头遮挡/未开机），不能降成 info。
 - 无 `freeze_start` 不代表「无冻结检测」——但界面不再为此加固定清单：标题行写「未发现异常」即可，检测项清单放报告附录，避免面板被塞满。
 
-### 7.6 D06 / D07 / D08 音频
+### 7.6 D06 / D07 / D08 / D17 音频
 
 - 无音频流 → `no_audio` high（`require_audio=false` 时不报，适合有意不录声音的素材）；有音轨但解不出任何声音 → `empty_audio` high。
 - `mean_volume < silent_mean_db`(-45dB)、片长 > 10s，**且 ≥ 80% 时长被 silencedetect 判为静音** → 全程静音 high；
   静音覆盖率不到 80%（安静但一直有底噪）→ 只报音量偏低 medium，避免把安静的正常片子判成 failed。
 - `mean_volume < mean_volume_low_db`(-30dB) → 音量过低 medium。
 - `max_volume ≥ clipping_db`(-0.1dB) → 削波/爆音风险 low。
-- 静音区间 ≥ 3s（非首尾）→ D07 medium；首尾静音 → info；静音累计 > 60% 片长 → high。
+- 静音区间 ≥ 3s（非首尾）→ D06 medium；首尾静音 → info；静音累计 > 60% 片长 → high。
+- **D17 音频断点**：音频包间隔 > 0.5s 即断点，≥ 2s 判 high，否则 medium（数据来自 `probe_packets` 已算好的 `AudioStats.gaps`，不额外解码）。两类已知的正常断点排除：与视频侧断点同时发生的是剪辑切点（归 D03），断点落在最后一秒的是音轨比视频短（归 D02）。
 
 ### 7.7 D10 偏色 / D11 过曝欠曝（等间隔采样）
 
 ```
 ffmpeg -nostdin -v info -i FILE -an \
-  -vf "fps=1/5,showinfo,scale=32:18:flags=area" -pix_fmt rgb24 -f rawvideo pipe:1
+  -vf "fps=1/1,showinfo,scale=32:18:flags=area" -pix_fmt rgb24 -f rawvideo pipe:1
 ```
 
 - **不加 `-skip_frame nokey`**：只解关键帧时 `fps` 会把稀疏关键帧（0/8.33/16.66s）贴成名义时间（0/5/10s），造成时间戳错位、尾部采样点丢失、偏色覆盖率失真。`fps` 需完整帧流才能取每个网格点最近的真实帧；准确性优先于那点解码加速。每帧 32×18×3 = 1728 B，Python 直接算均值，无 numpy。
 - `showinfo` 每输出一帧在 stderr 打一行 `n:12 pts:610000 pts_time:6.1`，与 stdout 的帧**按顺序配对**得到真实时间（C2）；配对不上就丢该样本。
-- `fps` 滤镜会丢时间，不能靠「序号 × 5s」推算（GOP 不齐/跳帧时会漂）；`showinfo` 的 pts_time 已被 ffmpeg 归一化到流起点，不再减 start_time（C1）。
+- `fps` 滤镜会丢时间，不能靠「序号 × 采样间隔」推算（GOP 不齐/跳帧时会漂）；`showinfo` 的 pts_time 已被 ffmpeg 归一化到流起点，不再减 start_time（C1）。
 - 每样本：`mean_r/g/b`、`Y=.299r+.587g+.114b`、`sat=(max−min)/max`。
+- **色彩范围显式钉住**：检测步固定 `scale=480:-2:flags=area:in_range=auto:out_range=tv`。不钉时 yuv→rgb 由 swscale 按容器标签/分辨率猜，全范围标签（`color_range=pc`、`yuvj420p`）或未标标签的文件会选错公式，Y 整体偏移最多 ~7%，正好顶动下面的 `Y<16`/`Y>235` 阈值。矩阵（601/709）不强行指定：给 bt601 素材贴 709 才是真偏色。
 - 灰世界：`dr=r−Y, dg=g−Y, db=b−Y`，`cast=max(|dr|,|dg|,|db|)`。
   - 帧级 `cast > color_cast_threshold`(25/255) 且 `Y > 24` → 疑似偏色；方向按符号组合命名（`+ + −` → 偏黄）。
   - **三通道同号（整体提亮/压暗）不算偏色**，归 D11：`dr,dg,db` 同号时 `is_color_cast()` 返回 False，否则夜景/曝光偏移会被误报成偏色。
-  - 连续 ≥ 3 个样本（≥15s）→ D10 Issue，区间取首末样本；覆盖 ≥ 80% 片长 → 「整片偏色」high；`cast > 60` → high。
+  - 连续覆盖 ≥ `color_window_sec`(15s) → D10 Issue，区间取首末样本（判据按秒写，采样密度可配）；覆盖 ≥ 80% 片长 → 「整片偏色」high；`cast > 60` → high。
 - 曝光：`Y < 16` 且非黑场 → 欠曝 low；`Y > 235` → 过曝 low；`sat < 0.03` 且 `Y∈[32,224]` → 疑似纯色/白屏 low；`sat ≥ 0.6` 且 `cast ≥ 60/255` → 纯色屏（绿屏/蓝屏）medium，连续 ≥ 2 样本升 high。
 - 曝光/纯色类按**连续命中段**各自成条（`start/end` 只在段内），不把相隔很远的两个采样点连成一条横跨全片的区间；纯色屏样本不再计入 D10 偏色。
 - HDR：采样链前置 `zscale=t=linear:npl=100,tonemap=hable,zscale=t=bt709:m=bt709:p=bt709`；失败则跳过并记 info。
 
-### 7.8 D12 花屏 / 码流损坏
+### 7.8 D12 坏包 / D15 / D16 解码异常
 
+- D12 只看包级证据（`flags` 含 `C`、`pts_time` 缺失），快速档就能跑；`n_err` 那条走 D15/D16。
 - stderr 匹配 `error while decoding|corrupt|Invalid NAL|no frame!|missing picture|Invalid data found` 计数 `n_err`，保留前 20 条原文（截断 200 字符）。
-- `n_err > 0` → medium；`n_err > 50` 或存在 `flags` 含 `C`（Corrupt）的包 → high。`D`=Discard 是可丢弃包，不计坏包。
+- 视频侧错误 → D15、音频侧错误 → D16（按 `STREAM_INDEX` 分派）：`n_err > 0` → medium；`n_err > 50` → high。
+- 存在 `flags` 含 `C`（Corrupt）的包 → D12 high。`D`=Discard 是可丢弃包，不计坏包。
+- **`-skip_frame noref` 的影响面**：只解参考帧（I/P），画面事件（冻结/黑场/采样/偏色）与解码错误计数实测与逐帧全解一致（corrupt.mp4 14/14），冻结端点误差 ≤ 半个采样间隔；但 B 帧内的花屏可能被跳过。兜底：full 档读包时若已见 `C` 标志，本文件改回逐帧全解（`cfg = replace(cfg, skip_nonref=False)`，只在可疑文件上付代价）；画面档不读包（省 0.9s/735s 片），靠 D15 解码报错发现，必要时用完整档复检。
 - 面板「证据」列给前 3 条错误原文。
 
 ### 7.9 D14 尾部截断
@@ -745,7 +753,7 @@ videoqc.exe --headless <目录或文件...> \
 | 探测 | < 0.2s | 一次 ffprobe 取 format+streams |
 | 包级 | 3–10s | 只取 3 个字段，不 `-show_frames` |
 | 解码级 | 8–25 min | 一次解码跑全部滤镜 |
-| 色彩采样 | 10–30s | 完整帧流 + `fps=1/5` 取最近帧 + 32×18 缩略（不再 `-skip_frame nokey`） |
+| 色彩采样 | `color_sample_sec`（默认 1s，可配；`color_window_sec` 才是判据） | 完整帧流 + `fps=1/{color_sample_sec}` + 32×18 缩略（不用 `-skip_frame nokey`） |
 
 - 并发按文件（子进程 CPU 密集，GIL 无影响）：默认 2，机械盘 1，SSD 可 4；播放时降到 1（§3.4）。
 - 内存常量级：stderr 逐行消费；采样只累加统计量，不存帧。
@@ -930,7 +938,7 @@ ffmpeg -nostdin -v info -i F -map 0:v:0 -map 0:a:0? \
   -vf "freezedetect=n=0.003:d=2,blackdetect=d=0.5:pic_th=0.98:pix_th=0.10" \
   -af "silencedetect=n=-50dB:d=3,volumedetect" -f null -
 # 4 等间隔色彩采样（32×18 RGB24 原始帧；不用 -skip_frame nokey）
-ffmpeg -nostdin -hide_banner -nostats -v info -i F -an -vf "fps=1/5,showinfo,scale=32:18:flags=area" -pix_fmt rgb24 -f rawvideo pipe:1
+ffmpeg -nostdin -hide_banner -nostats -v info -i F -an -vf "fps=1/1,showinfo,scale=32:18:flags=area" -pix_fmt rgb24 -f rawvideo pipe:1
 # 5 问题点抽帧（备用：当前需求不做截图，保留命令供人工复查）
 ffmpeg -nostdin -v error -ss 431.4 -i F -frames:v 1 -q:v 3 shot.jpg
 ```

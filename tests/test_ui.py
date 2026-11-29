@@ -409,3 +409,46 @@ def test_scan_button_is_ignored_while_same_mode_runs(app, clips):
     assert "开始检测" in win.status_left.text()  # 没被 0/0 的「扫描完成」覆盖
     _pump(app, lambda: not win.controller.is_running(), timeout=180)
     win.close()
+
+
+def test_file_table_sorts_by_issue_count(app):  # noqa: ARG001 —— 需要 QApplication 存活
+    """点表头排序：结果按 path 存 dict，重排 _paths 后 path_at 不能错位。"""
+    from PySide6.QtCore import Qt
+
+    from videoqc.core.model import Issue
+    from videoqc.ui.file_table import FileTableModel
+
+    m = FileTableModel()
+    m.set_paths(["c.mp4", "a.mp4", "b.mp4"])
+    m.set_result(FileResult(path="c.mp4", mode="fast", status="done"))
+    m.set_result(
+        FileResult(path="a.mp4", mode="fast", status="done",
+                   issues=[Issue("freeze", "medium", "x")])
+    )
+    m.sort(3, Qt.DescendingOrder)
+    assert [m.path_at(i) for i in range(3)] == ["a.mp4", "c.mp4", "b.mp4"]
+    m.sort(0, Qt.AscendingOrder)  # 「#」列 = 目录序
+    assert [m.path_at(i) for i in range(3)] == ["a.mp4", "b.mp4", "c.mp4"]
+
+
+def test_issue_panel_filter_and_step(app, win):  # noqa: ARG001 —— 需要 QApplication 存活
+    """级别过滤只改显示；F3 在过滤后的列表里循环走。"""
+    from videoqc.core.model import Issue
+
+    r = FileResult(path="x.mp4", mode="fast", status="done", issues=[
+        Issue("freeze", "low", "低"),
+        Issue("pts_gap", "high", "高"),
+        Issue("black_frames", "medium", "中"),
+    ])
+    win.issues.load(r)
+    assert win.issues.table.rowCount() == 3
+    win.issues.filter.setCurrentIndex(1)  # 仅高
+    assert win.issues.table.rowCount() == 1
+    win.issues.filter.setCurrentIndex(0)  # 全部
+    win.issues.table.clearSelection()
+    win.issues.step(1)
+    assert win.issues.table.currentRow() == 0
+    win.issues.step(1)
+    assert win.issues.table.currentRow() == 1
+    win.issues.step(-1)
+    assert win.issues.table.currentRow() == 0

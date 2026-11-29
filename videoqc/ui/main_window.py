@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QSettings, Qt, Signal
 from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import (
     QFileDialog,
@@ -99,6 +100,8 @@ class MainWindow(QMainWindow):
         self._dur_pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="duration")
         self._stages: dict[str, str] = {}
         self._scan_mode = "fast"  # 给状态栏文案用（父窗口与 controller 各自记账）
+        self._scan_t0 = 0.0
+        self._sett = QSettings("videoqc", "videoqc")  # 记上次目录/报告位置
 
         self.setWindowTitle("videoqc — 视频质检")
         self.resize(1280, 800)
@@ -186,6 +189,8 @@ class MainWindow(QMainWindow):
             ),
             ("Shift+Left", lambda: self.player.step(-1)),
             ("Shift+Right", lambda: self.player.step(1)),
+            ("F3", lambda: self.issues.step(1)),
+            ("Shift+F3", lambda: self.issues.step(-1)),
             ("Esc", self.stop_scan),
         ]
         for keys, fn in bindings:
@@ -240,13 +245,16 @@ class MainWindow(QMainWindow):
 
     # ---- 文件 ----
     def choose_directory(self) -> None:
-        d = QFileDialog.getExistingDirectory(self, "选择目录", str(ROOT))
+        last = str(self._sett.value("last_dir", ""))
+        start = last if last and Path(last).is_dir() else str(ROOT)
+        d = QFileDialog.getExistingDirectory(self, "选择目录", start)
         if not d:
             return
         self._load_dir(d)
 
     def _load_dir(self, d: str) -> None:
         self._dir = str(Path(d).resolve())
+        self._sett.setValue("last_dir", self._dir)
         self.controller.stop()
         self.session.clear()
         self._infos.clear()
@@ -346,6 +354,7 @@ class MainWindow(QMainWindow):
             self.issues.load(None)
         self.scan_panel.set_busy(True)
         self._scan_mode = mode
+        self._scan_t0 = time.monotonic()
         self.status_left.setText(f"开始检测（{mode_label(mode)}）：{len(paths)} 个文件")
         self.progress.setRange(0, len(paths))
         self.progress.setValue(0)
@@ -400,6 +409,7 @@ class MainWindow(QMainWindow):
         self._set_summary()
         self.status_left.setText(
             f"检测中（{mode_label(self._scan_mode)}）：{self.progress.value()}/{self.progress.maximum()} 个文件"
+            f" · {_eta_text(self.progress.value(), self.progress.maximum(), self._scan_t0)}"
         )
         if r.path == self.model.path_at(self.table.currentIndex().row()):
             self.issues.load(r)
@@ -507,6 +517,14 @@ class MainWindow(QMainWindow):
             self.controller.stop()
         self._dur_pool.shutdown(wait=False, cancel_futures=True)
         e.accept()
+
+
+def _eta_text(done: int, total: int, t0: float) -> str:
+    """按本次实测速率估剩余（硬编码的 25.8× 换素材就失准，实测速率一次扫描就白得）。"""
+    if done <= 0 or t0 <= 0:
+        return "剩余时间估算中…"
+    left = (time.monotonic() - t0) / done * (total - done)
+    return f"剩余约 {_clock(int(left))}" if left >= 1 else "即将完成"
 
 
 def _as_float(v) -> float:

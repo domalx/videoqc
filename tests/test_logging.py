@@ -80,7 +80,7 @@ def test_decode_failure_stores_stderr_tail(monkeypatch):
         def poll(self):
             return 1
 
-        def wait(self):
+        def wait(self, timeout=None):  # noqa: ARG002 —— 签名要跟 subprocess.Popen.wait 对齐
             return 1
 
         def kill(self):

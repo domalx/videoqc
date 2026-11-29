@@ -6,6 +6,7 @@ import pytest
 
 from videoqc.app.config import Config
 from videoqc.core.context import FileContext
+from videoqc.core.detectors.audio import check_d17
 from videoqc.core.detectors.integrity import check_d02, check_d14
 from videoqc.core.detectors.timing import check_d03, check_d04
 from videoqc.core.model import AudioStats, PacketStats, StreamInfo
@@ -178,3 +179,36 @@ def test_d04_fps_mismatch_suppressed_for_vfr():
         t += d
     kinds = {i.kind for i in check_d04(_ctx(packets=_packets(pts, p50=0.0666, fps=30.0)))}
     assert "vfr_suspected" in kinds and "fps_mismatch" not in kinds
+
+
+# ---- D17 音频断点 ----
+def test_d17_audio_gap_is_reported():
+    """音频包空档 3s、视频连续 ⇒ 掉音，high。"""
+    pts = [i / 30 for i in range(300)]
+    p = _packets(pts)
+    p.audio = AudioStats(first_ts=0.0, last_ts=pts[-1], packets=600, gaps=[(2.0, 5.0)])
+    issues = check_d17(_ctx(packets=p, streams=_streams(dv=10.0, da=10.0)))
+    assert [i.kind for i in issues] == ["audio_gap"]
+    assert issues[0].severity == "high"  # ≥2s
+    assert issues[0].start == pytest.approx(2.0) and issues[0].end == pytest.approx(5.0)
+
+
+def test_d17_short_gap_is_medium_and_tiny_ignored():
+    pts = [i / 30 for i in range(300)]
+    p = _packets(pts)
+    p.audio = AudioStats(first_ts=0.0, last_ts=pts[-1], packets=600,
+                         gaps=[(1.0, 1.8), (4.0, 4.2)])
+    issues = check_d17(_ctx(packets=p, streams=_streams(dv=10.0, da=10.0)))
+    assert len(issues) == 1 and issues[0].severity == "medium"  # 0.2s 不算断点
+
+
+def test_d17_skips_cut_and_tail():
+    """视频同处一起断 = 剪辑切点（D03 报）；尾部音频先收尾归 D02。"""
+    pts = [i / 30 for i in range(150)] + [10 + i / 30 for i in range(300)]  # 0..5s 后跳 5s，续到 20s
+    p = _packets(pts)
+    p.audio = AudioStats(
+        first_ts=0.0, last_ts=pts[-1], packets=600,
+        gaps=[(4.98, 10.0), (18.0, 19.9)],  # 与视频跳变重合的剪辑切点 / 尾部音频先收尾
+    )
+    assert check_d17(_ctx(packets=p, streams=_streams(dv=20.0, da=20.0))) == []
+    assert check_d17(_ctx(packets=None)) == []

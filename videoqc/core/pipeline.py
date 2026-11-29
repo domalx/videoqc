@@ -9,11 +9,18 @@ import logging
 import time
 from collections.abc import Callable
 from contextlib import suppress
+from dataclasses import replace
 from pathlib import Path
 
 from videoqc.app.config import Config
 from videoqc.app.logging_setup import get_logger
-from videoqc.core.constants import PACKETS_TIMEOUT_MAX, PROBE_TIMEOUT_SEC, TIER_ALWAYS, TIER_VIDEO
+from videoqc.core.constants import (
+    PACKETS_TIMEOUT_MAX,
+    PROBE_TIMEOUT_SEC,
+    TIER_ALWAYS,
+    TIER_FAST,
+    TIER_VIDEO,
+)
 from videoqc.core.context import FileContext
 from videoqc.core.detectors import DETECTORS
 from videoqc.core.merge import merge_issues
@@ -77,7 +84,8 @@ def analyze_file(
     origin = (video or {}).get("start_time") or 0.0
 
     stage("packets")
-    _stage_packets(ctx, video, log)
+    if mode_has(mode, TIER_FAST):  # 画面档没有任何检测项吃包：读全片包是纯浪费
+        _stage_packets(ctx, video, log)
     if cancel_event.is_set():
         return _cancelled(finish, error)
 
@@ -180,6 +188,10 @@ def _stage_decode(
     """
     streams = ctx.streams
     audio = streams.audio if streams else None
+    if video_chain and ctx.packets is not None and ctx.packets.corrupt_flags > 0:
+        # 包级已确认坏包：noref 会看不到 B 帧里的花屏，这类文件改回逐帧全解（只代价于可疑文件）
+        cfg = replace(cfg, skip_nonref=False)
+        log.info("检测到坏包标志，本文件改为逐帧全解 %s", ctx.path)
     try:
         ctx.decode = run_decode_pass(
             str(ctx.path),
@@ -243,5 +255,7 @@ def _stats(ctx: FileContext, mode: str) -> dict:
         "sample_count": len(ctx.samples) if ctx.samples else 0,
         "mean_volume": decode.mean_volume if decode else None,
         "max_volume": decode.max_volume if decode else None,
+        "lufs": decode.lufs if decode else None,
+        "true_peak_db": decode.true_peak_db if decode else None,
         "mode": mode,
     }

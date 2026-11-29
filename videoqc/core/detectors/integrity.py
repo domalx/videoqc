@@ -131,6 +131,11 @@ def check_d13(ctx: FileContext) -> list[Issue]:
     if sar and sar not in ("1:1", "1/1", "0:1"):
         out.append(Issue("non_square_pixels", "info", f"非方形像素 {sar}",
                          evidence={"sar": sar}))
+    # 高清素材不标色彩空间：播放器按分辨率猜 601/709，不同播放器会出现轻微色差
+    if (v.get("width") or 0) >= 1280 and not v.get("color_space"):
+        out.append(Issue("color_untagged", "info", "高清素材未标注色彩空间",
+                         detail="播放器将自行猜测矩阵（601/709），可能出现轻微偏色",
+                         evidence={"pix_fmt": v.get("pix_fmt")}))
 
     a = ctx.streams.audio
     if a:

@@ -43,10 +43,11 @@ SHORT_NAMES = {
     "D14": "录制截断",
     "D15": "画面解码",
     "D16": "音频解码",
+    "D17": "音频断点",
 }
 # 卡片里的排列顺序（沿用已确认的样稿；按档位过滤，新增检测项自动排在末尾）
 _ORDER = {
-    "fast": ["D01", "D02", "D03", "D04", "D08", "D12", "D14", "D06", "D07", "D16"],
+    "fast": ["D01", "D02", "D03", "D04", "D08", "D12", "D14", "D06", "D07", "D16", "D17"],
     "video": ["D05", "D09", "D10", "D11", "D15"],
 }
 
@@ -145,10 +146,13 @@ class ScanOptionsPanel(QWidget):
     selection_changed = Signal(bool, bool)  # scan_fast, scan_video
     # 底栏左半边只能缩短（Ignored + 省略号），否则窗口窄时会把按钮挤出可视区
 
-    def __init__(self, parent=None, *, scan_fast: bool = True, scan_video: bool = True) -> None:
+    def __init__(
+        self, parent=None, *, scan_fast: bool = True, scan_video: bool = True, jobs: int = 1
+    ) -> None:
         super().__init__(parent)
         self.setStyleSheet(_QSS)
         self._files: list[tuple[float, float | None]] = []
+        self._jobs = jobs
         self._busy = False
 
         v = QVBoxLayout(self)
@@ -232,19 +236,26 @@ class ScanOptionsPanel(QWidget):
 
     def _miss_text(self) -> str:
         fast, video = self.selection()
-        miss = [name for on, name in ((fast, "快速 10 项"), (video, "画面 5 项")) if not on]
+        miss = [
+            name
+            for on, name in (
+                (fast, f"快速 {len(self.fast_card._items)} 项"),
+                (video, f"画面 {len(self.video_card._items)} 项"),
+            )
+            if not on
+        ]
         return "· 未检 " + "、".join(miss) if miss else ""
 
     def _refresh(self) -> None:
         known = [(size, dur) for size, dur in self._files if dur is not None]
         fast = self.fast_card.box.isChecked()
         video = self.video_card.box.isChecked()
-        total = estimate_sec(fast, video, known) if known else None  # 没一个时长已知就不猜
+        total = estimate_sec(fast, video, known, self._jobs) if known else None  # 没一个时长已知就不猜
         self.fast_card.set_sub(
-            f"· 封装 + 声音 · {len(self.fast_card._items)} 项 · {fmt_duration(estimate_sec(True, False, known))}"
+            f"· 封装 + 声音 · {len(self.fast_card._items)} 项 · {fmt_duration(estimate_sec(True, False, known, self._jobs))}"
         )
         self.video_card.set_sub(
-            f"· 逐帧解码 · {len(self.video_card._items)} 项 · {fmt_duration(estimate_sec(False, True, known))}"
+            f"· 逐帧解码 · {len(self.video_card._items)} 项 · {fmt_duration(estimate_sec(False, True, known, self._jobs))}"
         )
         for card in (self.fast_card, self.video_card):
             card.apply_state()

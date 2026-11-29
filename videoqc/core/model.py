@@ -77,6 +77,9 @@ class DecodeEvents:
     silences: list[tuple[float, float]] = field(default_factory=list)
     mean_volume: float | None = None
     max_volume: float | None = None
+    # ebur128 实测：整体响度（LUFS）与真峰值（dBTP）；快速档也拿得到
+    lufs: float | None = None
+    true_peak_db: float | None = None
     errors: list[str] = field(default_factory=list)
     # 错误行的位置估计（按最近一个 showinfo 采样点，误差 ≤ color_sample_sec）：D12 定位用
     video_error_times: list[float] = field(default_factory=list)

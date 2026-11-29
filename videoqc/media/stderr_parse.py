@@ -25,6 +25,9 @@ SILENCE_END = re.compile(
 )
 MEAN_VOL = re.compile(r"mean_volume:\s*(-?[0-9]+(?:\.[0-9]+)?)\s*dB")
 MAX_VOL = re.compile(r"max_volume:\s*(-?[0-9]+(?:\.[0-9]+)?)\s*dB")
+# ebur128 的 Summary 行。^/\$ 必须锚定：进度行里也有 "I: -21.8 LUFS"、"TPK: ... dBFS"
+EBU_I = re.compile(r"\bI:\s*(-?[0-9]+(?:\.[0-9]+)?)\s*LUFS\s*$")
+EBU_TP = re.compile(r"Peak:\s*(-?[0-9]+(?:\.[0-9]+)?)\s*dBFS\s*$")
 SHOWINFO_PTS = re.compile(r"pts_time:\s*(-?[0-9]+(?:\.[0-9]+)?)")
 ERROR = re.compile(
     r"error while decoding|corrupt|Invalid NAL|no frame!|missing picture"
@@ -101,6 +104,14 @@ def parse_line(line: str, ev: DecodeEvents, st: State) -> None:
     m = MAX_VOL.search(line)
     if m:
         ev.max_volume = float(m.group(1))
+        return
+    m = EBU_I.search(line)
+    if m:
+        ev.lufs = float(m.group(1))
+        return
+    m = EBU_TP.search(line)
+    if m:
+        ev.true_peak_db = float(m.group(1))
         return
 
     if ERROR.search(line):

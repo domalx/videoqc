@@ -129,6 +129,8 @@ def probe_streams(path: str | Path, timeout: float) -> StreamInfo:
             "duration": _float(v.get("duration")),
             "nb_frames": v.get("nb_frames"),
             "color_transfer": v.get("color_transfer"),
+            "color_space": v.get("color_space"),
+            "color_range": v.get("color_range"),
             "rotate": _rotation(v),
             "sample_aspect_ratio": v.get("sample_aspect_ratio"),
         }
